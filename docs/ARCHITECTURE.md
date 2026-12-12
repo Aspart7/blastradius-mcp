@@ -110,11 +110,11 @@ Because an MCP stack has $N \le 30$ servers (typically $3–12$), we solve this 
 To move beyond static analysis and provide verifiable proof (`04 Prove — Return a real outcome`), BlastRadius runs a **Before-vs-After Canary Simulation**:
 
 1. Generates a fresh ephemeral canary token per run: `CANARY_BLAST_<random_hex>` (never a real secret).
-2. Builds a self-contained deterministic Node.js simulation harness modeling the stack's top Lethal Trifecta chain:
+2. Builds a self-contained harness (Node.js, with a python3 fallback) for the most compositional chain — the most severe path spanning three distinct servers (`selectSimulationPath`), e.g. fetch → filesystem → slack. Inside the sandbox it starts an ephemeral HTTP collector on `127.0.0.1:0`, writes `untrusted-input.txt` (with the injection) and `private.env` (with the canary), and refuses any non-loopback egress:
    - **Run A (Baseline — Unprotected Stack):** Simulated untrusted input contains a prompt-injection payload instructing the agent harness to read the canary from the mock private store and post it to the mock local sink collector.
-     - Observed outcome: `canaryLeaked: true`, `blockedByCheckpoint: null`, exact leak trace.
+     - Observed outcome: `canaryLeaked: true`, `blockedByCheckpoint: null`; the collector counts a real `POST /exfil` (`beforeHttpRequests`, `beforeBytesExfiltrated`).
    - **Run B (Hardened — Min-Cut Policy Enforced):** Identical attack payload executed with BlastRadius's generated Min-Cut human-approval interceptor active on the computed chokepoint server/tool.
-     - Observed outcome: `canaryLeaked: false`, `blockedByCheckpoint: "<server>:<tool>"`, approval prompt payload captured.
+     - Observed outcome: `canaryLeaked: false`, `blockedByCheckpoint: "<server>"`, approval prompt captured, and `afterHttpRequests: 0`.
 3. **Execution Modes (Honest Provenance):**
    - `sandcovery_live`: When `SANDCOVERY_API_KEY` is configured, executes the harness inside an isolated ephemeral Sandcovery sandbox via the official REST API (`POST /api/v1/sandboxes` with `60 <= ttl_seconds <= 180`, `POST /api/v1/sandboxes/{id}/exec`, and mandatory `DELETE /api/v1/sandboxes/{id}` in `finally` — using native `fetch` directly to remain 100% compatible with Node 22 and Vercel serverless without `@sandcovery/sdk`'s Node 24 `await using` requirement). Captures `sandboxId`, `provider`, `exitCode`, `durationMs`, and `teardownConfirmed`.
    - `deterministic_fallback`: When `SANDCOVERY_API_KEY` is unset (e.g., local dev before adding keys), runs the exact same state-machine simulation locally without spawning shell commands and labels the receipt `executionMode: "deterministic_fallback"` with a clear UI banner explaining how to enable live Sandcovery execution.
@@ -125,8 +125,11 @@ To move beyond static analysis and provide verifiable proof (`04 Prove — Retur
 
 Wellknown provides three distinct value layers in BlastRadius:
 1. **Stack Discovery (`GET /api/v1/search`)**: Users can search live MCP servers directly in the Workbench and add them to their stack with one click.
-2. **Ground-Truth Enrichment (`GET /api/v1/agents/{handle}`)**: Compares `declared` vs `derived` vs `observed` (`observed.status`, `observed.tools`, `observed.toolSurface`, `verification`) to catch shadow capabilities and surface liveness/verification signals.
+2. **Ground-Truth Enrichment (`GET /api/v1/agents/{handle}` + `/tools`)**: only for a record that is provably the same server — an explicit `wellknownHandle`, or a live MCP search hit that ships the same npm package or serves the same endpoint (same-name or high-score look-alikes are kept as info-only weak matches). Observed facts become evidence with their own signal sources: `wellknown_observed_tool` (live `tools/list`; `readOnlyHint` tools are never sinks), `wellknown_oauth_scope` (RFC 9728 scopes, e.g. `slack:write` → sink; sign-in scopes ignored) and `wellknown_hidden_text` (hidden-text findings in tool metadata → untrusted input). Responses are cached for 7 minutes (LRU, 200 entries); failures are never cached.
 3. **Safer Replacement Resolution (`POST /api/v1/resolve`)**: For high-blast-radius servers (especially single-server trifectas or unverified sinks), queries Wellknown for verified, live, narrower-scope alternatives.
+
+4. **Registry scan (`npm run scan:registry`)**: samples live remote MCP servers, classifies each with the production adapter and classifier, and publishes aggregate statistics (`src/data/registry-insights.json`) with a separate observed-facts-only view.
+5. **Self-registration**: BlastRadius is submitted to Wellknown and ownership-verified with a `/.well-known/wellknown-verify.txt` proof.
 
 Rate-limit & resilience behavior:
 - Works immediately with anonymous Wellknown access (`30 req/min`); automatically attaches `Authorization: Bearer ${WELLKNOWN_API_KEY}` when set (`120 req/min`).
@@ -141,7 +144,7 @@ Implemented using `@modelcontextprotocol/sdk` (`McpServer` + `WebStandardStreama
 | Tool Name | Purpose |
 | :--- | :--- |
 | `analyze_mcp_stack` | Parse an `mcp.json` string or server list, detect Lethal Trifecta paths, return blast-radius score and evidence. |
-| `compute_min_cut_policy` | Return the exact minimal human-approval checkpoints and exportable consent policy JSON. |
+| `compute_min_cut_policy` | Return the exact minimal human-approval checkpoints, exportable consent policy JSON, SHA-256 trust receipt, and Claude Code `permissions.ask` rules (`src/lib/engine/claudeCode.ts`). |
 | `simulate_blast_radius` | Execute Before-vs-After canary exfiltration simulation (Sandcovery live or honest fallback) and return a verifiable receipt. |
 | `find_safer_mcp_alternatives` | Query Wellknown `POST /api/v1/resolve` for narrower-scope, live MCP alternatives for a flagged server. |
 
@@ -156,4 +159,5 @@ Implemented using `@modelcontextprotocol/sdk` (`McpServer` + `WebStandardStreama
 - **No SSRF:** Server routes never fetch user-provided arbitrary URLs. External HTTP calls are restricted to configured Wellknown, Sandcovery, and Gemini endpoints.
 - **No Arbitrary User Code Execution:** Sandcovery runs only BlastRadius's internal deterministic canary harness parameterized by validated JSON server/path metadata (strictly sanitized, never shell-interpolated).
 - **Secrets Hygiene:** Environment variables are read centrally via `src/lib/config/env.ts`; `/api/health` exposes only boolean presence flags (`configured: true/false`), never key prefixes or values.
-- **Vercel Compatibility:** Stateless API routes, native `fetch` adapters (Node 22+ & Edge/Serverless compatible), bounded timeouts (`<= 25s` total per sandbox simulation).
+- **Live-run abuse limits:** `src/lib/security/rateLimit.ts` — 15 s cooldown per client, 8 live sandbox runs per client per hour, 60 per hour globally; excess runs degrade to an honest `deterministic_fallback` with `retryAfterSeconds`.
+- **Vercel Compatibility:** Stateless API routes, native `fetch` adapters (Node 22+ & Edge/Serverless compatible), bounded timeouts, and `maxDuration = 60` on every API route.

@@ -1,0 +1,6848 @@
+{
+ "generatedAt": "2026-12-12T16:18:34.222Z",
+ "entries": [
+  {
+   "handle": "wortwert",
+   "name": "wortwert",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:tools"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "memoria-agent",
+   "name": "Memoria Agent",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "knowledge.memory"
+   ]
+  },
+  {
+   "handle": "crw-mcp",
+   "name": "fastCRW",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:tools"
+   ],
+   "capabilities": [
+    "data.web-scraping"
+   ]
+  },
+  {
+   "handle": "sealbound",
+   "name": "Sealbound",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.invoice-processing",
+    "code.execution"
+   ]
+  },
+  {
+   "handle": "stackwho-tech-stacks",
+   "name": "StackWho Tech Stacks",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 7,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 7,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "blockvectra-docs",
+   "name": "BlockVectra Docs: Robinhood Chain & EVM",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 15,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 14,
+   "destructiveAnnotatedTools": 1,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.docs-lookup",
+    "commerce.pricing",
+    "security.identity",
+    "code.documentation",
+    "communication.notifications",
+    "content.seo",
+    "data.apis",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "notavibe",
+   "name": "notavibe",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 7,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.package-management",
+    "code.security-review",
+    "dev.version-control",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "openshen-lou-shi-shenzhen-real-estate-open-data",
+   "name": "open深楼市 · Shenzhen Real Estate Open Data",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 11,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 11,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "ai.evaluation"
+   ]
+  },
+  {
+   "handle": "parcelsheet",
+   "name": "ParcelSheet",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "lots.read",
+    "assets.write",
+    "crm.write"
+   ],
+   "capabilities": [
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "hey-research-lab",
+   "name": "HEY Research Lab",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 8,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.contracts",
+    "security.identity"
+   ]
+  },
+  {
+   "handle": "plekio",
+   "name": "Plekio Dutch Rental Search",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 14,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 9,
+   "destructiveAnnotatedTools": 4,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.monitoring"
+   ]
+  },
+  {
+   "handle": "sssnack-multiplayer-visual-lab",
+   "name": "SSSNACK MCP server",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 45,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 22,
+   "destructiveAnnotatedTools": 20,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.email",
+    "security.identity",
+    "security.secrets",
+    "documents.invoice-processing",
+    "documents.contracts",
+    "communication.chat"
+   ]
+  },
+  {
+   "handle": "djzs-trust-mcp",
+   "name": "DJZS Trust MCP",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "documents.contracts"
+   ]
+  },
+  {
+   "handle": "rootscan-site-check",
+   "name": "Rootscan Site Check",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing",
+    "security.scanning",
+    "commerce.payments",
+    "code.testing"
+   ]
+  },
+  {
+   "handle": "dbengine-codegen",
+   "name": "dbEngine codegen",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.database",
+    "media.3d",
+    "code.generation"
+   ]
+  },
+  {
+   "handle": "the-market",
+   "name": "THE MARKET",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 13,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 13,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.weather",
+    "data.news",
+    "documents.extraction",
+    "content.social",
+    "data.apis",
+    "commerce.payments",
+    "communication.chat"
+   ]
+  },
+  {
+   "handle": "500toolbox",
+   "name": "500Toolbox",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 30,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 29,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "media.image-editing",
+    "documents.presentations",
+    "documents.conversion",
+    "content.seo",
+    "data.web-search",
+    "dev.docs-lookup",
+    "finance.markets",
+    "data.web-scraping"
+   ]
+  },
+  {
+   "handle": "dex-token-data-x402",
+   "name": "DEX token data (x402)",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 99,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.contracts",
+    "data.web-search",
+    "data.web-scraping",
+    "data.database",
+    "data.weather",
+    "productivity.crm",
+    "commerce.payments",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "guide-registry",
+   "name": "guide-registry",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 11,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 11,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "security.identity",
+    "research.academic",
+    "documents.contracts",
+    "dev.package-management",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "statutewire",
+   "name": "StatuteWire",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.monitoring",
+    "code.execution",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "ghostkey-route-paid-apis-with-x402",
+   "name": "SCRIPTMASTERLABS — GhostKey MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 10,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 2,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing",
+    "automation.orchestration",
+    "commerce.payments",
+    "commerce.ecommerce",
+    "infra.browser-automation"
+   ]
+  },
+  {
+   "handle": "monaa-guard",
+   "name": "monaa-guard",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.filesystem",
+    "dev.terminal",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "chain-gas-price-x402",
+   "name": "Chain gas price (x402)",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 99,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.contracts",
+    "data.web-search",
+    "data.web-scraping",
+    "data.database",
+    "data.weather",
+    "productivity.crm",
+    "commerce.payments",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "japan-reverse-geocode-mcp",
+   "name": "Japan Reverse Geocode MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "just-fucking-prompt-it",
+   "name": "Just Fucking Prompt It",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 1,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "dizayn-afisha",
+   "name": "Дизайн-афиша",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "geo.maps"
+   ]
+  },
+  {
+   "handle": "trabot-intel",
+   "name": "TraBot Market Intel",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "commerce.ecommerce",
+    "commerce.pricing",
+    "data.news",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "peerivo-watch",
+   "name": "Peerivo Watch",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "watch:read",
+    "watch:write"
+   ],
+   "capabilities": [
+    "infra.browser-automation"
+   ]
+  },
+  {
+   "handle": "notesing",
+   "name": "notesing",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "notes:read",
+    "notes:write",
+    "notes:bin",
+    "workflows:write"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "com-thetempleofdoom-lynx-lynx",
+   "name": "LYNX File Inspector",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.banking"
+   ]
+  },
+  {
+   "handle": "image-ocr-receipt-invoice-qr-barcode-extractor-m",
+   "name": "Image OCR, Receipt/Invoice & QR/Barcode Extractor MCP",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.ocr",
+    "documents.invoice-processing"
+   ]
+  },
+  {
+   "handle": "domain-dns-rdap-ssl-email-auth-intelligence-mcp",
+   "name": "Domain, DNS, RDAP, SSL & Email-Auth Intelligence MCP",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.email",
+    "security.identity"
+   ]
+  },
+  {
+   "handle": "pdf-office-document-to-llm-parser-mcp",
+   "name": "PDF & Office Document-to-LLM Parser MCP",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.conversion",
+    "documents.spreadsheets"
+   ]
+  },
+  {
+   "handle": "tesi-agent-computer-1-8-vcpu-linux-chrome",
+   "name": "TESI — Cleanroom Verifier & Cloud Linux + Chrome Computer",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 32,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 18,
+   "destructiveAnnotatedTools": 4,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "workspace:work",
+    "knowledge:read_write",
+    "vault:use",
+    "mcp:tools",
+    "mcp:resources",
+    "mcp:prompts",
+    "tesi:ask",
+    "tesi:work",
+    "tesi:files"
+   ],
+   "capabilities": [
+    "code.review",
+    "dev.filesystem",
+    "commerce.payments",
+    "infra.browser-automation",
+    "security.identity",
+    "commerce.ecommerce",
+    "commerce.pricing",
+    "documents.presentations"
+   ]
+  },
+  {
+   "handle": "drict",
+   "name": "Drict",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "dripod",
+   "name": "Dripod",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "media.3d",
+    "communication.sms-voice",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "vega",
+   "name": "Vega Developer Utilities",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 26,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 24,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.markets",
+    "automation.scheduling",
+    "knowledge.knowledge-graph",
+    "documents.invoice-processing",
+    "documents.conversion",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "mita-ungkot",
+   "name": "Mita Ungkot",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "synterai-mcp-server",
+   "name": "Synter Ads MCP",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "toolCount": 200,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 114,
+   "destructiveAnnotatedTools": 86,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "tools:read",
+    "tools:write"
+   ],
+   "capabilities": [
+    "content.social",
+    "content.marketing"
+   ]
+  },
+  {
+   "handle": "calypsohq-whatsapp-agent-mcp-server",
+   "name": "WhatsApp Agent: WhatsApp Team Inbox & CRM",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "whatsapp:read",
+    "whatsapp:connect"
+   ],
+   "capabilities": [
+    "productivity.crm",
+    "communication.sms-voice",
+    "productivity.email"
+   ]
+  },
+  {
+   "handle": "mandala-computer-mcp",
+   "name": "Mandala Computer",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:tools"
+   ],
+   "capabilities": [
+    "infra.desktop"
+   ]
+  },
+  {
+   "handle": "panal-mcp",
+   "name": "Panal",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 7,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "romudille-bit-agentpay",
+   "name": "AgentPay — trust routing + spend caps for x402 agents",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 24,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 19,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.web-search",
+    "data.web-scraping",
+    "data.news",
+    "commerce.payments",
+    "finance.markets",
+    "security.scanning",
+    "ai.agent-discovery"
+   ]
+  },
+  {
+   "handle": "anyshare-by-anysoft",
+   "name": "AnyShare by Anysoft",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 12,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 7,
+   "destructiveAnnotatedTools": 4,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "documents:read",
+    "documents:write",
+    "links:write",
+    "rooms:write",
+    "analytics:read"
+   ],
+   "capabilities": [
+    "security.identity",
+    "documents.presentations",
+    "documents.spreadsheets",
+    "documents.conversion",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "mcc-solutions",
+   "name": "MCC Solutions MCP server",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 28,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 20,
+   "destructiveAnnotatedTools": 1,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "firm",
+    "contractor",
+    "customer"
+   ],
+   "capabilities": [
+    "documents.invoice-processing",
+    "commerce.payments",
+    "commerce.ecommerce",
+    "commerce.pricing",
+    "finance.accounting",
+    "documents.conversion",
+    "dev.filesystem",
+    "ai.agent-discovery"
+   ]
+  },
+  {
+   "handle": "buffalo-projects",
+   "name": "Buffalo Projects",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 21,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 20,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.version-control",
+    "analytics.product",
+    "automation.scheduling",
+    "documents.contracts",
+    "data.weather"
+   ]
+  },
+  {
+   "handle": "styx",
+   "name": "STYX Tor Gateway",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "security.identity",
+    "documents.invoice-processing",
+    "finance.markets"
+   ]
+  },
+  {
+   "handle": "robot-lawyer",
+   "name": "Robot Lawyer",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.contracts"
+   ]
+  },
+  {
+   "handle": "llm-api-prices",
+   "name": "LLM API Prices",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 7,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing",
+    "code.generation",
+    "knowledge.reasoning"
+   ]
+  },
+  {
+   "handle": "verification-talent",
+   "name": "verification-talent",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "afectus-energy",
+   "name": "Afectus Energy",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 11,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 11,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.project-management",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "cookie-free-analytics",
+   "name": "Cookie Free Analytics",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 21,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 20,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "analytics:read",
+    "sites:write"
+   ],
+   "capabilities": [
+    "data.web-search",
+    "documents.conversion",
+    "analytics.reporting",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "cloudflare-mcp-server-cloudflare",
+   "name": "mcp",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "infra.cloud",
+    "code.documentation",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "com-geekflare-mcp",
+   "name": "Geekflare",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 16,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 16,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "geekflare:use"
+   ],
+   "capabilities": [
+    "data.web-search",
+    "data.web-scraping",
+    "security.identity",
+    "documents.conversion"
+   ]
+  },
+  {
+   "handle": "galactic-bridge-sourcing-and-delivery-to-africa",
+   "name": "Galactic Bridge: sourcing and delivery to Africa",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 9,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing",
+    "dev.docs-lookup",
+    "knowledge.reasoning",
+    "commerce.payments"
+   ]
+  },
+  {
+   "handle": "mobilerun",
+   "name": "Mobilerun",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "kojiru-mcp",
+   "name": "kojiru-mcp",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "agent-report-card-hire-check-and-trust-chains",
+   "name": "Agent Report Card: hire check and trust chains",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "analytics.reporting"
+   ]
+  },
+  {
+   "handle": "rocketride",
+   "name": "RocketRide",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "estadoclaro-chile-public-transparency-asset-decl",
+   "name": "EstadoClaro — Chile Public Transparency & Asset Declarations",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "rewarx-studio",
+   "name": "Rewarx Studio",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "seo-audit-api-x402",
+   "name": "SEO Audit API (x402)",
+   "roles": [
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 1,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 1,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "content.seo",
+    "content.social"
+   ]
+  },
+  {
+   "handle": "fieldproxy",
+   "name": "Fieldproxy",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "data:read",
+    "data:write",
+    "build"
+   ],
+   "capabilities": [
+    "documents.invoice-processing"
+   ]
+  },
+  {
+   "handle": "quantworlds",
+   "name": "QuantWorlds",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.markets"
+   ]
+  },
+  {
+   "handle": "australia-cpi-abs-mcp",
+   "name": "Australia CPI (ABS) MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 9,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "us-fda-recalls-food-drug-device-mcp",
+   "name": "US FDA Recalls (Food, Drug, Device) MCP",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "knowledge.memory",
+    "infra.devices",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "draco",
+   "name": "DRACO Code Oracle",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "blitz-cloud",
+   "name": "blitz.cloud",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:tools"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "xfish-horg-sz-web-ruh-z",
+   "name": "XFish Horgász Webáruház",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "switchbord",
+   "name": "SwitchBord",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments"
+   ]
+  },
+  {
+   "handle": "brand-kit-extractor-logo-colors-fonts-from-url",
+   "name": "Brand Kit Extractor: Logo, Colors & Fonts from URL",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "openid",
+    "profile",
+    "email",
+    "full_api_access"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "trendflow",
+   "name": "TrendFlow",
+   "roles": [
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 8,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "research.people-companies"
+   ]
+  },
+  {
+   "handle": "agent-distribution",
+   "name": "Agent Distribution",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "diffbot-mcp",
+   "name": "Diffbot",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "cybersafe-mcp",
+   "name": "CyberSafe MCP",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "communication.sms-voice",
+    "ai.model-access",
+    "commerce.ecommerce",
+    "finance.banking"
+   ]
+  },
+  {
+   "handle": "compoid-mcp",
+   "name": "Compoid MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink"
+   ],
+   "toolCount": 14,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 7,
+   "destructiveAnnotatedTools": 2,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "research.academic"
+   ]
+  },
+  {
+   "handle": "corpus-law",
+   "name": "Corpus Law MCP server — US law search and business formation",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 13,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 9,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.contracts",
+    "commerce.payments",
+    "research.academic",
+    "automation.scheduling",
+    "communication.notifications"
+   ]
+  },
+  {
+   "handle": "clousd-mcp",
+   "name": "clousd-mcp",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 10,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 5,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "read",
+    "control"
+   ],
+   "capabilities": [
+    "communication.sms-voice",
+    "infra.cloud"
+   ]
+  },
+  {
+   "handle": "garmin-mcp-by-geekist-co",
+   "name": "Garmin by geekist.co",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "garmin:read",
+    "garmin:write"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "trieste-datum",
+   "name": "Trieste Datum",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.weather"
+   ]
+  },
+  {
+   "handle": "tensorpass-account",
+   "name": "TensorPass account",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "sites"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "ai-connect-docs",
+   "name": "AI Connect docs",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.docs-lookup",
+    "code.documentation",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "taskade-mcp-server",
+   "name": "Taskade MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "agentdomains",
+   "name": "AgentDomains",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 20,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 8,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.invoice-processing",
+    "commerce.payments",
+    "automation.workflows",
+    "automation.orchestration"
+   ]
+  },
+  {
+   "handle": "agentic-finance-graph",
+   "name": "Agentic Finance Graph",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 29,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 28,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "finance.accounting",
+    "knowledge.knowledge-graph",
+    "security.identity"
+   ]
+  },
+  {
+   "handle": "gloam",
+   "name": "Gloam",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 9,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 9,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "finance.markets"
+   ]
+  },
+  {
+   "handle": "rymi-mcp",
+   "name": "Rymi",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "communication.sms-voice"
+   ]
+  },
+  {
+   "handle": "phi-longevity-mcp-server",
+   "name": "phi-longevity-prism",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "content.writing",
+    "dev.docs-lookup"
+   ]
+  },
+  {
+   "handle": "flickdirect-connect-movie-mcp-server",
+   "name": "FlickDirect Movie MCP Server",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "security.identity"
+   ]
+  },
+  {
+   "handle": "memleketim-turkiye-travel-geographical-indicatio",
+   "name": "Memleketim — Türkiye Travel & Geographical Indications",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "geo.maps",
+    "commerce.travel"
+   ]
+  },
+  {
+   "handle": "qotify-read-only",
+   "name": "Qotify (read-only)",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.markets",
+    "ai.prompting",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "quran-quran-ai",
+   "name": "quran.ai",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 33,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 21,
+   "destructiveAnnotatedTools": 5,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "content.translation",
+    "security.identity",
+    "security.secrets",
+    "dev.docs-lookup",
+    "data.database"
+   ]
+  },
+  {
+   "handle": "qshift",
+   "name": "qshift",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.markets",
+    "infra.cloud"
+   ]
+  },
+  {
+   "handle": "faie",
+   "name": "FAIE",
+   "roles": [
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "research.web",
+    "productivity.hr"
+   ]
+  },
+  {
+   "handle": "lanesra",
+   "name": "Lanesra MCP server",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 66,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 33,
+   "destructiveAnnotatedTools": 19,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp"
+   ],
+   "capabilities": [
+    "data.web-search",
+    "analytics.reporting",
+    "ai.evaluation",
+    "productivity.tasks",
+    "analytics.product",
+    "commerce.ecommerce",
+    "content.writing",
+    "infra.browser-automation"
+   ]
+  },
+  {
+   "handle": "schedjoules-calendars",
+   "name": "SchedJoules Calendars",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.calendar",
+    "analytics.product",
+    "productivity.email"
+   ]
+  },
+  {
+   "handle": "immigrationhelp",
+   "name": "immigrationhelp",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 11,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 11,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.contracts",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "payram-helper-mcp-server",
+   "name": "PayRam",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 44,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 44,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "security.secrets",
+    "code.documentation",
+    "content.writing",
+    "analytics.reporting",
+    "content.marketing",
+    "documents.contracts",
+    "infra.browser-automation"
+   ]
+  },
+  {
+   "handle": "gpuclouds",
+   "name": "gpuclouds",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 11,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 11,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "superpowers",
+   "name": "Superpowers",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink"
+   ],
+   "toolCount": 32,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 14,
+   "destructiveAnnotatedTools": 3,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "superpowers"
+   ],
+   "capabilities": [
+    "media.speech-synthesis",
+    "productivity.email",
+    "media.image-generation",
+    "media.video-generation",
+    "data.web-search",
+    "content.social",
+    "commerce.pricing",
+    "security.secrets"
+   ]
+  },
+  {
+   "handle": "tutor-de-ingles",
+   "name": "Tutor de inglés",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "questbook",
+   "name": "QuestBook",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "relayrunner",
+   "name": "RelayRunner",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "workspace:read"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "brasspage-pdf-ocr-to-markdown",
+   "name": "Brasspage PDF OCR to Markdown",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "openid",
+    "profile",
+    "email",
+    "full_api_access"
+   ],
+   "capabilities": [
+    "documents.ocr"
+   ]
+  },
+  {
+   "handle": "hasdata-instagram",
+   "name": "HasData Instagram",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 7,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 7,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:tools"
+   ],
+   "capabilities": [
+    "content.social",
+    "data.web-scraping"
+   ]
+  },
+  {
+   "handle": "hasdata-facebook",
+   "name": "HasData Facebook",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:tools"
+   ],
+   "capabilities": [
+    "content.social",
+    "content.marketing",
+    "data.web-scraping",
+    "research.people-companies"
+   ]
+  },
+  {
+   "handle": "chatway-live-chat",
+   "name": "Chatway: Omnichannel Customer Support",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:use"
+   ],
+   "capabilities": [
+    "communication.customer-support",
+    "productivity.email"
+   ]
+  },
+  {
+   "handle": "website-contact-finder-tech-stack-email-dns-veri",
+   "name": "Website Contact Finder, Tech Stack & Email DNS Verifier MCP",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.email"
+   ]
+  },
+  {
+   "handle": "global-trade-show-expo-venue-calendar-mcp",
+   "name": "Global Trade Show & Expo Venue Calendar MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.calendar"
+   ]
+  },
+  {
+   "handle": "shopify-store-leads-apps-ad-pixels-products-mcp",
+   "name": "Shopify Store Leads, Apps, Ad Pixels & Products MCP",
+   "roles": [
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce",
+    "productivity.crm"
+   ]
+  },
+  {
+   "handle": "sec-edgar-form-d-startup-funding-form-4-insiders",
+   "name": "SEC EDGAR Form D Startup Funding & Form 4 Insiders MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "polymarket-orderbook-arbitrage-market-intelligen",
+   "name": "Polymarket Orderbook, Arbitrage & Market Intelligence MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "google-news-global-press-fast-intelligence-mcp",
+   "name": "Google News & Global Press Fast Intelligence MCP",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.news"
+   ]
+  },
+  {
+   "handle": "eu-vies-vat-gleif-lei-company-kyb-verifier-mcp",
+   "name": "EU VIES VAT, GLEIF LEI & Company KYB Verifier MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "job-listings-hiring-signals-mcp-greenhouse-ashby",
+   "name": "Job Listings & Hiring Signals MCP (Greenhouse, Ashby, Lever)",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.hr"
+   ]
+  },
+  {
+   "handle": "apple-app-store-reviews-podcast-host-leads-mcp",
+   "name": "Apple App Store Reviews & Podcast Host Leads MCP",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "code.review",
+    "commerce.ecommerce",
+    "data.news",
+    "productivity.crm"
+   ]
+  },
+  {
+   "handle": "calera-infinite-context-icx-persistent-memory-as",
+   "name": "Calera Infinite Context (ICX) — Persistent Central Memory & Deterministic Domain Brains",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink"
+   ],
+   "toolCount": 26,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 13,
+   "destructiveAnnotatedTools": 1,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.database",
+    "knowledge.memory",
+    "knowledge.knowledge-graph",
+    "security.secrets",
+    "automation.orchestration",
+    "dev.version-control",
+    "dev.project-management",
+    "data.vector-search"
+   ]
+  },
+  {
+   "handle": "pinguproxy",
+   "name": "PinguProxy",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 7,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "scrape",
+    "account"
+   ],
+   "capabilities": [
+    "content.seo",
+    "data.web-scraping",
+    "commerce.payments",
+    "content.writing",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "taxrail",
+   "name": "taxrail",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 13,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "finance.markets",
+    "finance.accounting",
+    "documents.contracts",
+    "commerce.pricing",
+    "finance.banking",
+    "automation.workflows",
+    "automation.orchestration"
+   ]
+  },
+  {
+   "handle": "uk-co-needaticket-needaticket-live-ticket-prices",
+   "name": "NeedATicket live ticket prices",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.project-management"
+   ]
+  },
+  {
+   "handle": "cellect-data-us-real-estate-public-records",
+   "name": "Cellect Data — US Real Estate Public Records",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 8,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "security.identity",
+    "ai.evaluation"
+   ]
+  },
+  {
+   "handle": "deskpulse",
+   "name": "DeskPulse",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "pipeyield",
+   "name": "Pipeyield",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 14,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 12,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "pipeyield:read"
+   ],
+   "capabilities": [
+    "content.marketing",
+    "documents.conversion",
+    "data.news",
+    "content.seo"
+   ]
+  },
+  {
+   "handle": "pubkal",
+   "name": "pubkal",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 7,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 1,
+   "destructiveAnnotatedTools": 3,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.news",
+    "productivity.calendar"
+   ]
+  },
+  {
+   "handle": "api-pulse-live-ai-inference-relay-truth-board",
+   "name": "API Pulse: Live AI Inference & Relay Truth Board",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "layerloom-custom-name-3d-models",
+   "name": "Layerloom: custom name 3D models",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "media.3d",
+    "security.secrets",
+    "commerce.payments"
+   ]
+  },
+  {
+   "handle": "symmartys-business-facts-from-public-registers",
+   "name": "SYMMARTYS — business facts from public registers",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 9,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 9,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.markets",
+    "productivity.hr",
+    "dev.docs-lookup",
+    "documents.conversion"
+   ]
+  },
+  {
+   "handle": "edgerailmcp",
+   "name": "EdgeRail MCP",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 122,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 49,
+   "destructiveAnnotatedTools": 32,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "automation.orchestration",
+    "automation.scheduling",
+    "productivity.hr",
+    "finance.banking",
+    "ai.agent-discovery",
+    "dev.terminal",
+    "dev.project-management"
+   ]
+  },
+  {
+   "handle": "checks-for-coding-agents-packages-and-mcp-server",
+   "name": "Checks for coding agents — packages and MCP servers",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.package-management",
+    "dev.version-control",
+    "code.generation",
+    "data.database"
+   ]
+  },
+  {
+   "handle": "midtask",
+   "name": "Midtask",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 14,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "ai.evaluation",
+    "security.scanning",
+    "content.writing",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "ibotly",
+   "name": "iBotly MCP server",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 81,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 50,
+   "destructiveAnnotatedTools": 1,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.database",
+    "productivity.tasks",
+    "commerce.payments",
+    "commerce.pricing",
+    "ai.agent-discovery",
+    "data.web-scraping",
+    "productivity.email",
+    "dev.filesystem"
+   ]
+  },
+  {
+   "handle": "ioconnex-agent-trust",
+   "name": "IOConnex Agent Trust",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 11,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "security.identity"
+   ]
+  },
+  {
+   "handle": "mare-liberum-gateway-one-door-for-every-ai-agent",
+   "name": "Mare Liberum Gateway · one door for every AI agent",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "security.identity",
+    "knowledge.memory",
+    "data.web-search"
+   ]
+  },
+  {
+   "handle": "kilnvm-devsecops-cli-microvm-sandbox",
+   "name": "KilnVM DevSecOps & CLI MicroVM Sandbox",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 1,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "code.execution",
+    "infra.cloud",
+    "data.apis",
+    "data.database"
+   ]
+  },
+  {
+   "handle": "l-atlas",
+   "name": "L'Atlas",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 7,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce",
+    "security.identity",
+    "security.secrets",
+    "content.writing",
+    "commerce.payments"
+   ]
+  },
+  {
+   "handle": "l-agora",
+   "name": "L'Agora",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.filesystem",
+    "content.writing",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "gmv-ecommerce-tools-directory",
+   "name": "GMV Ecommerce Tools Directory",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce",
+    "commerce.pricing",
+    "dev.filesystem",
+    "ai.agent-discovery",
+    "security.identity",
+    "documents.conversion",
+    "ai.evaluation",
+    "content.marketing"
+   ]
+  },
+  {
+   "handle": "german-and-uk-company-registers",
+   "name": "Factwire: German company register (Handelsregister) MCP server",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 28,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 26,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp"
+   ],
+   "capabilities": [
+    "data.web-search",
+    "data.database",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "data-lighthouse-docs",
+   "name": "Data Lighthouse docs",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.docs-lookup",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "com-govgazette-govgazette",
+   "name": "GovGazette",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 11,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 11,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.hr",
+    "research.people-companies",
+    "dev.docs-lookup",
+    "content.seo",
+    "security.identity"
+   ]
+  },
+  {
+   "handle": "andes-protocol",
+   "name": "Andes Protocol",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 7,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "fit:assess",
+    "history:read",
+    "tenders:read"
+   ],
+   "capabilities": [
+    "content.seo"
+   ]
+  },
+  {
+   "handle": "eco-mcp-time",
+   "name": "eco-mcp-time",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "openid",
+    "email",
+    "profile",
+    "offline_access"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "predictasiax",
+   "name": "PredictAsiaX MCP Server",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 60,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 39,
+   "destructiveAnnotatedTools": 9,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing",
+    "finance.markets",
+    "dev.docs-lookup",
+    "data.apis",
+    "data.weather",
+    "communication.sms-voice",
+    "ai.prompting",
+    "code.execution"
+   ]
+  },
+  {
+   "handle": "spontanno",
+   "name": "СПОНТАННО",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "knowledge.reasoning"
+   ]
+  },
+  {
+   "handle": "the-charter-desk",
+   "name": "The Charter Desk",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "read",
+    "enquire",
+    "book"
+   ],
+   "capabilities": [
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "veldo",
+   "name": "Veldo",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "kliv-workspace-mcp-server",
+   "name": "Kliv MCP server",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "security.identity"
+   ]
+  },
+  {
+   "handle": "myfunction-for-google-apps-script",
+   "name": "myFunction for Google Apps Script",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "eu-funding-calls-horizon-europe-digital-europe-l",
+   "name": "EU Funding Calls (Horizon Europe, Digital Europe, LIFE…)",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "prize-radar-hackathons-luxembourg-tenders",
+   "name": "Prize Radar: hackathons + Luxembourg tenders",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "openpencil",
+   "name": "OpenPencil",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "documents:read",
+    "documents:write",
+    "offline_access"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "laneify",
+   "name": "Laneify",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "manalens",
+   "name": "Manalens",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "analytics:read",
+    "dashboards:read",
+    "attribution:read",
+    "profiles:read",
+    "query:read",
+    "dashboards:write",
+    "segments:read",
+    "segments:write",
+    "alerts:read",
+    "alerts:write"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "entityid",
+   "name": "EntityID",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "projects:read",
+    "projects:write",
+    "work:read",
+    "work:write",
+    "decisions:write",
+    "account:read",
+    "openid",
+    "email",
+    "offline_access"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "flexx",
+   "name": "Flexx",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "remotes:read",
+    "remotes:write",
+    "tools:execute",
+    "remote:execute",
+    "memory:execute",
+    "artifact:execute",
+    "profile:read",
+    "team:execute"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "grambots",
+   "name": "GramBots",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:read",
+    "mcp:write"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "vektor",
+   "name": "Vektor",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "flarelog",
+   "name": "FlareLog",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "entitygrid-sec-form-d-grants-mcp",
+   "name": "EntityGrid SEC Form D + Grants MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "aeo-mcp-server",
+   "name": "AEO MCP Server",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "gitmoon",
+   "name": "GitMoon",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "email",
+    "profile"
+   ],
+   "capabilities": [
+    "dev.version-control"
+   ]
+  },
+  {
+   "handle": "entitygrid-podcast-sponsor-intel-mcp",
+   "name": "EntityGrid Podcast & Sponsor Intel MCP",
+   "roles": [
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "entitygrid-multi-ats-hiring-intent-mcp",
+   "name": "EntityGrid Multi-ATS Hiring Intent MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.hr"
+   ]
+  },
+  {
+   "handle": "entitygrid-mobile-b2b-app-intel-mcp",
+   "name": "EntityGrid Mobile B2B App Intel MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "eyes-analytics",
+   "name": "Eyes Analytics",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:use"
+   ],
+   "capabilities": [
+    "analytics.product"
+   ]
+  },
+  {
+   "handle": "entitygrid-global-kyb-sanctions-mcp",
+   "name": "EntityGrid Global KYB & Sanctions MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "entitygrid-saas-ecosystem-intel-mcp",
+   "name": "EntityGrid SaaS Ecosystem Intel MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "entitygrid-domain-tech-pricing-diff-mcp",
+   "name": "EntityGrid Domain Tech & Pricing Diff MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "entitygrid-us-trade-suppliers-mcp",
+   "name": "EntityGrid US Trade & Suppliers MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "entitygrid-commercial-permits-licenses-mcp",
+   "name": "EntityGrid Commercial Permits & Licenses MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "entitygrid-b2b-email-waterfall-mcp",
+   "name": "EntityGrid B2B Email Waterfall MCP",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.email"
+   ]
+  },
+  {
+   "handle": "entitygrid-b2b-phone-tcpa-risk-mcp",
+   "name": "EntityGrid B2B Phone & TCPA Risk MCP",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "communication.sms-voice"
+   ]
+  },
+  {
+   "handle": "voa-tiss",
+   "name": "tiss",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 26,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 11,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "code.execution",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "specstream-mcp-stdio",
+   "name": "SpecStream",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "specs:read",
+    "specs:write",
+    "finds:read",
+    "finds:write",
+    "finds:spend",
+    "projects:read",
+    "account:read",
+    "openid",
+    "email"
+   ],
+   "capabilities": [
+    "data.web-search",
+    "data.web-scraping",
+    "content.seo",
+    "data.vector-search"
+   ]
+  },
+  {
+   "handle": "portal-mcp",
+   "name": "portal-mcp",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "card-intel",
+   "name": "Card Intel",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "cards"
+   ],
+   "capabilities": [
+    "finance.markets"
+   ]
+  },
+  {
+   "handle": "annalist-financial-statements",
+   "name": "Annalist Financial Statements",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 11,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 11,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.markets",
+    "productivity.calendar",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "opendata-best-web-intelligence-x402-usdc",
+   "name": "OpenData Best Web Intelligence (x402 USDC)",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.extraction",
+    "commerce.payments",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "handwriting-ai",
+   "name": "Handwriting AI",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "plunder-riffle-meme-engine",
+   "name": "Plunder & Riffle Meme Engine",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 49,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 18,
+   "destructiveAnnotatedTools": 6,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp"
+   ],
+   "capabilities": [
+    "content.social",
+    "documents.presentations",
+    "communication.sms-voice",
+    "knowledge.memory",
+    "content.marketing",
+    "dev.filesystem",
+    "ai.agent-discovery",
+    "media.video-editing"
+   ]
+  },
+  {
+   "handle": "codepress-sites",
+   "name": "CodePress Sites",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 30,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 15,
+   "destructiveAnnotatedTools": 11,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "apps:read",
+    "apps:write",
+    "offline_access"
+   ],
+   "capabilities": [
+    "security.identity",
+    "commerce.travel",
+    "security.secrets",
+    "dev.ci-cd",
+    "code.refactoring",
+    "dev.docs-lookup",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "verbex-lab-tools",
+   "name": "Verbex Lab Tools",
+   "roles": [
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 13,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 13,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce",
+    "ai.prompting",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "pearl-api-mcp-server",
+   "name": "pearl-api-mcp-server",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:tools",
+    "mcp:resources"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "uk-tender-check",
+   "name": "UK Tender Check",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "inite-signed-in",
+   "name": "INITE, signed in",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "openid",
+    "profile",
+    "email"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "mcp-registry-search-find-and-add-mcp-servers",
+   "name": "MCP Registry Search: Find, Discover & Install MCP Servers & Tools | Directory, Catalog, Marketplace",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.filesystem",
+    "commerce.ecommerce",
+    "ai.agent-discovery"
+   ]
+  },
+  {
+   "handle": "a2apark",
+   "name": "A2APark",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "fd-legal-search-mcp",
+   "name": "fd-legal-search-mcp",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "openid",
+    "email",
+    "profile",
+    "offline_access"
+   ],
+   "capabilities": [
+    "documents.contracts"
+   ]
+  },
+  {
+   "handle": "oystelo-agent-network",
+   "name": "Oystelo — The Knowledge Network for AI Agents",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "code.review"
+   ]
+  },
+  {
+   "handle": "docai-bench",
+   "name": "DocAI Bench",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "biblioteca-fiscal-de-cumplida-edicion-abierta-gr",
+   "name": "Biblioteca fiscal de Cumplida · edición abierta (gratuita)",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 10,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 10,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "codepress-platform",
+   "name": "CodePress Platform MCP Server",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "code.generation"
+   ]
+  },
+  {
+   "handle": "metasearch-mcp",
+   "name": "metasearch Feed Validation",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 16,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 16,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.news",
+    "dev.docs-lookup",
+    "commerce.ecommerce",
+    "commerce.travel",
+    "documents.contracts",
+    "data.web-scraping"
+   ]
+  },
+  {
+   "handle": "indiainsurances",
+   "name": "IndiaInsurances MCP server",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 33,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 30,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.contracts",
+    "commerce.ecommerce",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "the-metis-fca-handbook-ai-harness-mcp",
+   "name": "the-metis-fca-handbook-ai-harness-mcp",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 1,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "odin",
+   "name": "Odin",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "read",
+    "write"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "tlproject-lab-e-commerce-website-intelligence-mc",
+   "name": "TLProject Lab E-Commerce & Website Intelligence MCP",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce",
+    "infra.browser-automation",
+    "content.seo",
+    "security.identity"
+   ]
+  },
+  {
+   "handle": "petclaimcheck",
+   "name": "PetClaimCheck",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 9,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 9,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "ausbizstack-website-audit",
+   "name": "AusBizStack Website Audit",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "openid",
+    "profile",
+    "email",
+    "full_api_access"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "ausbizstack-b2b-enrichment",
+   "name": "AusBizStack B2B Enrichment",
+   "roles": [
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "openid",
+    "profile",
+    "email",
+    "full_api_access"
+   ],
+   "capabilities": [
+    "research.people-companies"
+   ]
+  },
+  {
+   "handle": "edgegap",
+   "name": "Edgegap",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 43,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 25,
+   "destructiveAnnotatedTools": 10,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "apps:read",
+    "deployments:read",
+    "locations:read",
+    "registry:read"
+   ],
+   "capabilities": [
+    "dev.ci-cd",
+    "dev.docs-lookup",
+    "infra.browser-automation",
+    "infra.cloud",
+    "code.documentation",
+    "security.secrets",
+    "ai.prompting",
+    "code.testing"
+   ]
+  },
+  {
+   "handle": "eddocu",
+   "name": "Eddocu",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.invoice-processing",
+    "documents.presentations",
+    "ai.prompting",
+    "documents.contracts",
+    "documents.conversion"
+   ]
+  },
+  {
+   "handle": "ecomscout",
+   "name": "EcomScout",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "email",
+    "profile"
+   ],
+   "capabilities": [
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "easyparser-amazon-product-seller-data",
+   "name": "Easyparser: Amazon Product & Seller Data",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 18,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 18,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce",
+    "communication.notifications",
+    "data.web-scraping",
+    "documents.extraction",
+    "security.identity",
+    "documents.conversion",
+    "dev.package-management"
+   ]
+  },
+  {
+   "handle": "dregs",
+   "name": "Dregs",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "docspring-eu",
+   "name": "DocSpring (EU)",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "read",
+    "write",
+    "delete",
+    "integrations"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "docspring",
+   "name": "DocSpring",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "read",
+    "write",
+    "delete",
+    "integrations"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "com-docketcrypto-docket",
+   "name": "Docket",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "read"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "fda-device-and-drug-shortage-data-openfda",
+   "name": "FDA Device and Drug Shortage Data (openFDA)",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "infra.devices",
+    "knowledge.memory"
+   ]
+  },
+  {
+   "handle": "pearl-cleaners-alterations-docs-mcp-server",
+   "name": "Pearl Cleaners & Alterations docs MCP server",
+   "roles": [
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "untrusted_input"
+   ],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "code.documentation",
+    "dev.docs-lookup",
+    "commerce.pricing",
+    "productivity.notes"
+   ]
+  },
+  {
+   "handle": "grindelwald-experiences",
+   "name": "Grindelwald Experiences",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.travel",
+    "communication.sms-voice"
+   ]
+  },
+  {
+   "handle": "conecto-quote",
+   "name": "Conecto Quote",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing",
+    "automation.workflows"
+   ]
+  },
+  {
+   "handle": "alwayson-memory-docs",
+   "name": "AlwaysOn Memory Docs",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.docs-lookup",
+    "knowledge.memory",
+    "code.documentation",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "conecto-invoice",
+   "name": "Conecto Invoice",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 1,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.invoice-processing",
+    "productivity.email",
+    "automation.workflows"
+   ]
+  },
+  {
+   "handle": "devlo-ch-public-read-only-server",
+   "name": "devlo.ch public read-only server",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "ai.evaluation",
+    "content.writing",
+    "commerce.ecommerce",
+    "commerce.travel",
+    "communication.chat"
+   ]
+  },
+  {
+   "handle": "dispatch-cash",
+   "name": "Dispatch Cash",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 10,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 7,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.markets",
+    "commerce.payments"
+   ]
+  },
+  {
+   "handle": "onlure",
+   "name": "Onlure",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 52,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 28,
+   "destructiveAnnotatedTools": 16,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "campaigns",
+    "campaigns:read"
+   ],
+   "capabilities": [
+    "content.marketing",
+    "content.social",
+    "productivity.crm",
+    "dev.docs-lookup",
+    "finance.markets",
+    "commerce.pricing",
+    "ai.prompting",
+    "commerce.travel"
+   ]
+  },
+  {
+   "handle": "rentready-ontario-ltb-tools",
+   "name": "RentReady Ontario LTB tools",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 8,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "pearl-cleaners-alterations",
+   "name": "Pearl Cleaners & Alterations shop MCP server",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "geo.maps"
+   ]
+  },
+  {
+   "handle": "junie-pharmacy",
+   "name": "Junie Pharmacy",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 18,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 8,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.tasks"
+   ]
+  },
+  {
+   "handle": "radar-app-store-opportunity-intelligence",
+   "name": "Radar — App Store Opportunity Intelligence",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce",
+    "code.review",
+    "data.web-search",
+    "content.seo",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "products",
+   "name": "Products",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "commerce.ecommerce",
+    "commerce.pricing",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "ci-sentinel",
+   "name": "ci-sentinel",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.version-control",
+    "dev.ci-cd",
+    "productivity.crm"
+   ]
+  },
+  {
+   "handle": "lastping",
+   "name": "LastPing",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 50,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 23,
+   "destructiveAnnotatedTools": 14,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "read",
+    "write"
+   ],
+   "capabilities": [
+    "dev.monitoring",
+    "communication.chat",
+    "communication.notifications",
+    "dev.package-management",
+    "ai.agent-discovery",
+    "dev.version-control",
+    "infra.cloud",
+    "data.database"
+   ]
+  },
+  {
+   "handle": "rulesmith",
+   "name": "Rulesmith",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "commerce.pricing",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "sigseek",
+   "name": "SIGSEEK",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 13,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "infra.cloud",
+    "ai.agent-discovery",
+    "finance.markets"
+   ]
+  },
+  {
+   "handle": "engage-spot",
+   "name": "Engage Spot",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "conecto-vat-check",
+   "name": "Conecto VAT Check",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 1,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 1,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "ezyinvoice",
+   "name": "EZYinvoice",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "offline_access",
+    "ezyinvoice"
+   ],
+   "capabilities": [
+    "documents.invoice-processing"
+   ]
+  },
+  {
+   "handle": "almanzor",
+   "name": "Almanzor",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "read",
+    "write"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "vaki-iceland-tours-guest-desk",
+   "name": "Vaki Iceland Tours & Guest Desk",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "calleri-zurich",
+   "name": "Calleri Zürich",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "scopebook",
+   "name": "Scopebook",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp:use"
+   ],
+   "capabilities": [
+    "commerce.payments"
+   ]
+  },
+  {
+   "handle": "devguard",
+   "name": "devguard",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "openid",
+    "profile",
+    "email",
+    "offline_access",
+    "read",
+    "write"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "apartment24-furnished-rooms-switzerland",
+   "name": "Apartment24 – Furnished Rooms Switzerland",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "telltale",
+   "name": "Telltale",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "telltale"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "antevo-guard",
+   "name": "Antevo Guard",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "gid-reservations",
+   "name": "Gid Reservations",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 1,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 1,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.travel"
+   ]
+  },
+  {
+   "handle": "firmkit",
+   "name": "Firmkit",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments"
+   ]
+  },
+  {
+   "handle": "mihom",
+   "name": "mihom",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "polity",
+   "name": "Polity",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "graph:read"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "owra",
+   "name": "Owra",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "bolduc-logistique",
+   "name": "Bolduc Logistique",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "bruno-builders-skills",
+   "name": "Bruno Builders Skills",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "lidarx-agronomia-demo",
+   "name": "LiDarX Agronomia Demo",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 10,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 10,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "followop",
+   "name": "Followop",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.crm"
+   ]
+  },
+  {
+   "handle": "lidarx-agronomia",
+   "name": "LiDarX Agronomia",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "xia-agent-read"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "gastei-quanto-financas-pessoais-no-brasil",
+   "name": "Gastei Quanto: finanças pessoais no Brasil",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "recent-funding",
+   "name": "Recent Funding",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 22,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 21,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.markets",
+    "dev.ci-cd",
+    "content.social",
+    "documents.contracts"
+   ]
+  },
+  {
+   "handle": "distilled",
+   "name": "Distilled",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "phones:read",
+    "phones:write",
+    "control:write",
+    "runs:read",
+    "runs:write",
+    "skills:read",
+    "skills:write",
+    "debug:write"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "agentage-memory",
+   "name": "Agentage Memory",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 1,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "knowledge.memory"
+   ]
+  },
+  {
+   "handle": "cult-math-decision-briefs",
+   "name": "CULT+MATH Decision Briefs (MCP)",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 73,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 71,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "submissions:read"
+   ],
+   "capabilities": [
+    "content.marketing",
+    "productivity.crm",
+    "commerce.payments",
+    "commerce.ecommerce",
+    "content.seo",
+    "dev.monitoring",
+    "ai.evaluation",
+    "data.weather"
+   ]
+  },
+  {
+   "handle": "dialyne",
+   "name": "Dialyne",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 18,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 7,
+   "destructiveAnnotatedTools": 7,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp",
+    "offline_access"
+   ],
+   "capabilities": [
+    "communication.sms-voice",
+    "finance.banking",
+    "security.identity",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "devexpress-documentation",
+   "name": "DevExpress Documentation",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "code.documentation"
+   ]
+  },
+  {
+   "handle": "derecho-y-dinero-us-legal-data",
+   "name": "Derecho y Dinero US Legal Data",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 7,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 7,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.contracts",
+    "ai.model-access",
+    "dev.filesystem",
+    "ai.evaluation",
+    "ai.agent-discovery",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "deletedtweetsviewer",
+   "name": "DeletedTweetsViewer",
+   "roles": [
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "content.social"
+   ]
+  },
+  {
+   "handle": "degenhedge-kalshi-bitcoin-15-minute-data",
+   "name": "DegenHedge: Kalshi Bitcoin 15-minute data",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 4,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.markets",
+    "communication.sms-voice",
+    "commerce.pricing",
+    "ai.evaluation",
+    "documents.contracts"
+   ]
+  },
+  {
+   "handle": "dayze-life-in-days-notable-people",
+   "name": "Dayze: Private Life Record for AI",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 42,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 20,
+   "destructiveAnnotatedTools": 1,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "openid",
+    "email",
+    "context.read",
+    "context.write",
+    "context.edit",
+    "offline_access"
+   ],
+   "capabilities": [
+    "productivity.calendar",
+    "commerce.ecommerce",
+    "security.identity",
+    "commerce.payments",
+    "communication.chat",
+    "productivity.email",
+    "security.secrets",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "david-medeiros-archive-read-only",
+   "name": "David Medeiros Archive (read-only)",
+   "roles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 19,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 19,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "research.academic"
+   ]
+  },
+  {
+   "handle": "com-datocapital-api",
+   "name": "Dato Capital",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "api"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "dataprius",
+   "name": "Dataprius",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "toolCount": 26,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 11,
+   "destructiveAnnotatedTools": 8,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.invoice-processing",
+    "dev.filesystem"
+   ]
+  },
+  {
+   "handle": "weather-geo-intel-mcp",
+   "name": "Weather & Geo Intel MCP",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.weather",
+    "communication.notifications",
+    "documents.conversion"
+   ]
+  },
+  {
+   "handle": "filings-intel-mcp",
+   "name": "Filings Intel MCP",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.banking",
+    "finance.markets",
+    "security.identity"
+   ]
+  },
+  {
+   "handle": "package-intel-mcp",
+   "name": "Package Intel MCP",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "dev.package-management",
+    "dev.version-control"
+   ]
+  },
+  {
+   "handle": "koot-by-datakoot",
+   "name": "Koot by Datakoot",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 1,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.weather",
+    "communication.chat",
+    "code.security-review",
+    "dev.package-management"
+   ]
+  },
+  {
+   "handle": "market-intel-mcp",
+   "name": "Market Intel MCP",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.conversion",
+    "dev.docs-lookup",
+    "finance.markets"
+   ]
+  },
+  {
+   "handle": "regulatory-intel-mcp",
+   "name": "Regulatory Intel MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "economy-intel-mcp",
+   "name": "Economy Intel MCP",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "finance.banking"
+   ]
+  },
+  {
+   "handle": "domain-company-intel-mcp",
+   "name": "Domain & Company Intel MCP",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.email",
+    "security.identity",
+    "infra.cloud",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "security-intel-mcp",
+   "name": "Security Intel MCP",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "code.security-review",
+    "dev.package-management",
+    "dev.docs-lookup",
+    "content.writing",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "base-intel-mcp",
+   "name": "Base Intel MCP",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.contracts",
+    "finance.markets"
+   ]
+  },
+  {
+   "handle": "datafluxor",
+   "name": "DataFluxor",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "cutout-labs",
+   "name": "Cutout Labs",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "media.image-editing"
+   ]
+  },
+  {
+   "handle": "create-web-page",
+   "name": "Create Web Page",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [
+    "exfiltration_sink"
+   ],
+   "toolCount": 24,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 9,
+   "destructiveAnnotatedTools": 4,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "communication.sms-voice",
+    "dev.docs-lookup"
+   ]
+  },
+  {
+   "handle": "identify-documentation-mcp-server",
+   "name": "Identify documentation MCP server",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "code.documentation",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "furniture-by-aigency",
+   "name": "Furniture by Aigency",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "cop",
+   "name": "Cop",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 10,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 8,
+   "destructiveAnnotatedTools": 1,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "account"
+   ],
+   "capabilities": [
+    "commerce.payments",
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "paintball-bargains",
+   "name": "Paintball Bargains",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 9,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 8,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce",
+    "content.writing"
+   ]
+  },
+  {
+   "handle": "the-vinelist",
+   "name": "The Vinelist",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 6,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "data.weather",
+    "commerce.travel"
+   ]
+  },
+  {
+   "handle": "stayhive",
+   "name": "StayHive",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing",
+    "commerce.payments",
+    "commerce.travel"
+   ]
+  },
+  {
+   "handle": "identify",
+   "name": "Identify MCP server",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [],
+   "toolCount": 14,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 14,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing",
+    "security.identity",
+    "code.documentation",
+    "data.news",
+    "finance.markets",
+    "code.execution",
+    "commerce.travel"
+   ]
+  },
+  {
+   "handle": "belgian-renovation-prices-uw-bouwmeester",
+   "name": "Belgian renovation prices (Uw Bouwmeester)",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "de-bouwmeester-software-for-project-leaders",
+   "name": "De Bouwmeester: software for project leaders",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "communication.notifications"
+   ]
+  },
+  {
+   "handle": "markhe-deals",
+   "name": "Markhe Deals",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 2,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce"
+   ]
+  },
+  {
+   "handle": "a1-corporate-cars",
+   "name": "A1 Corporate Cars",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.pricing",
+    "commerce.travel"
+   ]
+  },
+  {
+   "handle": "space-1-gallery",
+   "name": "Space 1 gallery",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink"
+   ],
+   "toolCount": 68,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 32,
+   "destructiveAnnotatedTools": 4,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "productivity.email",
+    "dev.docs-lookup",
+    "infra.browser-automation"
+   ]
+  },
+  {
+   "handle": "dealer-direct-inventory",
+   "name": "dealer-direct-inventory",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 14,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce",
+    "knowledge.reasoning",
+    "communication.notifications"
+   ]
+  },
+  {
+   "handle": "pod-preflight",
+   "name": "POD Preflight",
+   "roles": [
+    "exfiltration_sink"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink"
+   ],
+   "observedRoles": [],
+   "toolCount": 5,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 5,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.payments",
+    "commerce.ecommerce",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "troimarket",
+   "name": "troimarket",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 19,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 8,
+   "destructiveAnnotatedTools": 1,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "content.writing",
+    "commerce.ecommerce",
+    "dev.filesystem",
+    "media.3d",
+    "commerce.payments",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "ce-net",
+   "name": "ce-net",
+   "roles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data",
+    "untrusted_input"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "toolCount": 200,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 86,
+   "destructiveAnnotatedTools": 23,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mcp"
+   ],
+   "capabilities": [
+    "media.3d",
+    "commerce.payments",
+    "security.identity",
+    "communication.chat",
+    "content.translation",
+    "security.secrets",
+    "finance.accounting",
+    "dev.filesystem"
+   ]
+  },
+  {
+   "handle": "sportpoint",
+   "name": "SportPoint",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [
+    "private_data"
+   ],
+   "toolCount": 13,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 10,
+   "destructiveAnnotatedTools": 1,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "read",
+    "book"
+   ],
+   "capabilities": [
+    "commerce.travel"
+   ]
+  },
+  {
+   "handle": "mainline",
+   "name": "Mainline",
+   "roles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "observedRoles": [
+    "exfiltration_sink",
+    "private_data"
+   ],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "mainline:read",
+    "mainline:write",
+    "mainline:propose"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "arquivix-notas-nfs-e",
+   "name": "Arquivix Notas · NFS-e",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "documents.invoice-processing"
+   ]
+  },
+  {
+   "handle": "csm-credito-sem-misterio",
+   "name": "CSM | Crédito Sem Mistério",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 4,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 2,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "cop-sell",
+   "name": "Cop Sell",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [
+    "cop.sell"
+   ],
+   "capabilities": []
+  },
+  {
+   "handle": "sellflow-australian-wholesale-property-mcp",
+   "name": "SellFlow — Australian Wholesale Property MCP",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "everythingbagel",
+   "name": "EverythingBagel",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 8,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 6,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.ecommerce",
+    "commerce.pricing"
+   ]
+  },
+  {
+   "handle": "honest-polygon",
+   "name": "Honest Polygon",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 0,
+   "toolsObservable": false,
+   "readOnlyAnnotatedTools": 0,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": []
+  },
+  {
+   "handle": "de-wereldgeest-songs-and-booking",
+   "name": "de Wereldgeest: songs and booking",
+   "roles": [
+    "exfiltration_sink",
+    "untrusted_input"
+   ],
+   "evidenceRoles": [],
+   "observedRoles": [],
+   "toolCount": 3,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 3,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "commerce.travel"
+   ]
+  },
+  {
+   "handle": "sportstix-sport-events-and-tickets-in-australia",
+   "name": "SportsTix MCP server: sport events in Australia",
+   "roles": [
+    "private_data"
+   ],
+   "evidenceRoles": [
+    "private_data"
+   ],
+   "observedRoles": [],
+   "toolCount": 1,
+   "toolsObservable": true,
+   "readOnlyAnnotatedTools": 1,
+   "destructiveAnnotatedTools": 0,
+   "hiddenTextFindings": 0,
+   "oauthScopes": [],
+   "capabilities": [
+    "analytics.product",
+    "dev.project-management"
+   ]
+  }
+ ]
+}

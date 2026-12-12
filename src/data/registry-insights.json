@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "blastradius.registry-insights/v2",
+  "generatedAt": "2026-12-12T16:18:34.222Z",
+  "source": {
+    "registry": "https://wellknown.network",
+    "sampleSize": 300,
+    "query": "GET /api/v1/search?q=server&kind=mcp_server&status=live&remote=true&sort=recent",
+    "populationSize": 39744,
+    "sampling": "3 seeded-random pages of 100 from the 10100 most recently updated records (API offset cap) (seed 4848, offsets 400, 3100, 5200); 0 record(s) could not be fetched and are excluded"
+  },
+  "conservative": {
+    "roleShare": {
+      "untrusted_input": 0.5933333333333334,
+      "private_data": 0.5133333333333333,
+      "exfiltration_sink": 0.69
+    },
+    "singleServerTrifecta": 0.08,
+    "anyRole": 1,
+    "lethalPairs": 0.5451059085841694,
+    "compositionOnlyPairs": 0.3912597547380156,
+    "lethalFourServerStacks": 0.9127
+  },
+  "evidence": {
+    "roleShare": {
+      "untrusted_input": 0.20666666666666667,
+      "private_data": 0.5133333333333333,
+      "exfiltration_sink": 0.30333333333333334
+    },
+    "singleServerTrifecta": 0.08,
+    "anyRole": 0.6133333333333333,
+    "lethalPairs": 0.20887402452619844,
+    "compositionOnlyPairs": 0.05502787068004459,
+    "lethalFourServerStacks": 0.4702
+  },
+  "observed": {
+    "roleShare": {
+      "untrusted_input": 0.05333333333333334,
+      "private_data": 0.14333333333333334,
+      "exfiltration_sink": 0.11333333333333333
+    },
+    "singleServerTrifecta": 0.0033333333333333335,
+    "anyRole": 0.21,
+    "lethalPairs": 0.016075808249721293,
+    "compositionOnlyPairs": 0.009409141583054626,
+    "lethalFourServerStacks": 0.0605,
+    "serversWithObservedEvidence": 0.21
+  },
+  "surface": {
+    "toolsObservable": 0.6633333333333333,
+    "authBoundaryOrUnobserved": 0.33666666666666667,
+    "medianToolCount": 6,
+    "serversWithHiddenText": 0,
+    "serversWithWriteScope": 0.08333333333333333,
+    "serversWithDestructiveTool": 0.11666666666666667,
+    "serversAllToolsReadOnly": 0.32666666666666666
+  },
+  "examples": {
+    "singleServerTrifecta": [
+      "the-market",
+      "peerivo-watch",
+      "domain-dns-rdap-ssl-email-auth-intelligence-mcp",
+      "tesi-agent-computer-1-8-vcpu-linux-chrome",
+      "synterai-mcp-server",
+      "calypsohq-whatsapp-agent-mcp-server",
+      "cookie-free-analytics",
+      "corpus-law"
+    ],
+    "hiddenText": []
+  },
+  "caveats": [
+    "Roles are a static capability analysis of registry metadata, not an exploit test of each server.",
+    "The headline `evidence` view counts only roles backed by a concrete signal; `conservative` adds the product's fail-safe default for remote endpoints with no signal and is an upper bound, `observed` is a lower bound.",
+    "The `observed` view uses only facts Wellknown observed on the live endpoint; servers behind an auth boundary contribute only their advertised OAuth scopes there.",
+    "Pair and 4-server statistics assume servers are combined at random; real stacks are not random."
+  ]
+}

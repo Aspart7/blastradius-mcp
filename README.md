@@ -2,13 +2,14 @@
 
 **Compositional Multi-MCP Attack Simulator & Min-Cut Human Oversight Engine**
 
-[![CI](https://github.com/Aspart7/blastradius-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Aspart7/blastradius-mcp/actions/workflows/ci.yml)
+[![CI](https://github.com/Aspart7/blastradius-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Aspart7/blastradius-mcp/actions/workflows/ci.yml) [![Wellknown: live](https://wellknown.network/agents/blastradius/badge.svg)](https://wellknown.network/agents/blastradius)
 
 | | |
 |---|---|
 | **Live demo (Web Workbench)** | **https://blastradius-beta.vercel.app** |
 | **Hosted remote MCP server** | `https://blastradius-beta.vercel.app/api/mcp` (Streamable HTTP, stateless) |
 | **Health / adapter status** | https://blastradius-beta.vercel.app/api/health |
+| **Wellknown record (ownership-verified)** | https://wellknown.network/agents/blastradius |
 
 ```bash
 claude mcp add --transport http blastradius https://blastradius-beta.vercel.app/api/mcp
@@ -32,7 +33,7 @@ One injected sentence in a fetched page or GitHub issue can make the agent read 
 ## What BlastRadius does
 
 1. **Ingest** any `mcp.json` / `.mcp.json` / `claude_desktop_config.json` (or a Wellknown handle, or a 1-click preset). Env values are stripped on parse; only key names are kept.
-2. **Enrich** each server from the **Wellknown** registry (`declared` vs `observed` tools, liveness, claim verification) — but only when the registry record is provably the *same* server (same npm package or same endpoint).
+2. **Enrich** each server from the **Wellknown** registry — but only when the registry record is provably the *same* server (same npm package or same endpoint). What Wellknown *observed* on the live server is evidence of its own: the real `tools/list` with `readOnlyHint` / `destructiveHint` annotations, the OAuth scopes the endpoint advertises (`slack:write` → sink), and Wellknown's hidden-text scan of tool metadata (tool poisoning → untrusted input).
 3. **Analyze** every cross-server Lethal Trifecta path and compute the **exact Min-Cut**: the smallest set of human checkpoints that severs 100% of paths.
 4. **Enforce** the cut: export it as Claude Code `permissions.ask` rules, a Human Oversight Policy, a SHA-256 Trust Receipt, or a GitHub Action that fails risky PRs.
 5. **Recommend** safer, live replacements via Wellknown `POST /api/v1/resolve` and re-score the stack after a 1-click swap.
@@ -103,6 +104,25 @@ Each lethal path is assigned to a gated server and the role it plays on that pat
 ## CI gate
 
 The **CI Gate** tab generates `.github/workflows/blastradius-mcp-gate.yml`. It redacts `env` values with `jq` before upload, scores the PR's MCP config via `/api/analyze`, writes a job summary, and fails at or above your score threshold. This repo dogfoods it in [`ci.yml`](./.github/workflows/ci.yml): [`examples/safe-research.mcp.json`](./examples/safe-research.mcp.json) must stay `SAFE`, and [`examples/dev-copilot.mcp.json`](./examples/dev-copilot.mcp.json) must be caught with 100% Min-Cut coverage.
+
+## Registry scan
+
+How common is the Lethal Trifecta in the wild? `npm run scan:registry` samples live remote MCP servers from Wellknown, enriches each with the production adapter (record + observed `tools/list`) and classifies it with the production classifier. Results: [`src/data/registry-insights.json`](./src/data/registry-insights.json) (aggregate, also shown in the Workbench) and [`data/registry-scan.json`](./data/registry-scan.json) (per server).
+
+| Of 300 live remote MCP servers | Evidence (headline) | Observed only (lower bound) | Conservative (upper bound) |
+|---|---|---|---|
+| Full Lethal Trifecta on its own | **8%** | 0.3% | 8% |
+| Random **pairs** that are lethal together | **21%** | 1.6% | 55% |
+| Random **4-server stacks** with a lethal path | **47%** | 6.1% | 91% |
+| Untrusted input / private data / sink | 21% / 51% / 30% | 5.3% / 14% / 11% | 59% / 51% / 69% |
+
+Observed surface: 66% expose `tools/list` publicly (median 6 tools); 33% annotate every tool `readOnlyHint`; 12% declare a `destructiveHint` tool; 8.3% advertise a write-capable OAuth scope; Wellknown's hidden-text scan flagged 0% of the sample.
+
+Method and caveats:
+- **Sample:** 3 seeded-random pages of 100 from the 10,100 most recently updated records (API offset cap) (seed 4848, offsets 400, 3100, 5200); 0 record(s) could not be fetched and are excluded; scanned 2026-12-12. Population: 39,744 live remote MCP servers.
+- **Three views.** *Evidence* (headline) counts every role backed by a concrete signal: server name or URL, Wellknown capability labels, observed tools, OAuth scopes, hidden text. *Observed* keeps only what Wellknown saw on the live endpoint (a lower bound: 34% of servers hide `tools/list` behind auth). *Conservative* adds the product's fail-safe default for a remote endpoint with no signal (untrusted input + sink); it is right for gating your own stack and an upper bound for statistics.
+- Pairs and 4-server stacks are drawn at random (exact over all pairs; 20,000 seeded Monte Carlo stacks). Real stacks are not random — the point is that the risk lives in the combination, which per-server review cannot see.
+- This is static capability analysis of registry metadata, not an exploit test of any server.
 
 ## Architecture
 

@@ -47,3 +47,6 @@ HACKATHON_BRIEF.md
 .vercel
 .env*
 !.env.example
+
+# registry scan raw snapshot (third-party metadata, re-fetchable)
+data/.cache/

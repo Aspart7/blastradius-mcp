@@ -2,6 +2,7 @@
 
 import { AlertTriangle, Plus, Radar, Search } from "lucide-react";
 import { useEffect, useState } from "react";
+import { RegistryInsightsCard } from "@/components/RegistryInsightsCard";
 import { Pill, SectionTitle, Spinner } from "@/components/ui";
 import { readApiError, type WellknownSearchCandidate, type WellknownSearchResponse } from "@/components/types";
 import type { PresetStack } from "@/lib/engine/types";
@@ -204,6 +205,7 @@ export function ControlPanel(props: ControlPanelProps) {
           aside={<Radar className="size-4 text-probe" aria-hidden />}
         />
         <WellknownSearch onAdd={onAddWellknown} disabled={analyzing} />
+        <RegistryInsightsCard />
       </section>
 
       <section className="panel flex flex-col gap-3 p-4">

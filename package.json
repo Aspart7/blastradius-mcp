@@ -11,7 +11,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run typecheck && npm run lint && npm run test"
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "scan:registry": "vitest run --config vitest.scan.config.mts",
+    "pitch:render": "node scripts/render-pitch.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
