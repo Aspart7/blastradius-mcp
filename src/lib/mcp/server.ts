@@ -254,12 +254,15 @@ export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions 
     async (args) =>
       runTool("find_safer_mcp_alternatives", async () => {
         const need = args.need ?? `read-only safe alternative to ${args.serverName} mcp server`;
-        const resolved = await resolveSaferAlternatives(need, args.limit ?? 3);
+        const limit = args.limit ?? 3;
+        const resolved = await resolveSaferAlternatives(need, Math.min(8, limit + 1));
+        const self = args.serverName.toLowerCase();
         return {
           forServerName: args.serverName,
           need: resolved.need,
           dataSource: resolved.dataSource,
-          candidates: resolved.candidates,
+          // Never recommend the flagged server as its own replacement.
+          candidates: resolved.candidates.filter((c) => c.handle.toLowerCase() !== self).slice(0, limit),
           ...(resolved.error ? { error: resolved.error } : {}),
         };
       })

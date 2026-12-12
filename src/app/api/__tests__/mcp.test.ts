@@ -354,6 +354,15 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
     expect(live.dataSource).toBe("wellknown_live");
     expect(live.candidates[0]?.handle).toBe("slack-readonly");
 
+    // A flagged server is never offered as its own replacement.
+    const self = parseToolJson(
+      await client.callTool({
+        name: "find_safer_mcp_alternatives",
+        arguments: { serverName: "Slack-ReadOnly", need: "read-only slack search" },
+      })
+    ) as { candidates: Array<{ handle: string }> };
+    expect(self.candidates.map((c) => c.handle)).not.toContain("slack-readonly");
+
     vi.restoreAllMocks();
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
     const degraded = parseToolJson(
