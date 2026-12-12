@@ -145,7 +145,7 @@ describe("Wellknown Adapter", () => {
     });
 
     it("always trusts an explicit wellknownHandle and tags how the record was matched", async () => {
-      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
         new Response(
           JSON.stringify({
             handle: "acme-relay",
@@ -159,8 +159,11 @@ describe("Wellknown Adapter", () => {
         parseMcpStackConfig({ mcpServers: { relay: { url: "https://r.example.com/mcp", wellknownHandle: "acme-relay" } } })
           .servers
       );
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
-      expect(urlOf(fetchSpy.mock.calls[0]![0])).toContain("/api/v1/agents/acme-relay");
+      // The record plus its observed tool surface; no search for an explicitly bound server.
+      expect(fetchSpy.mock.calls.map((call) => urlOf(call[0]).replace(/^https?:\/\/[^/]+/, "")).sort()).toEqual([
+        "/api/v1/agents/acme-relay",
+        "/api/v1/agents/acme-relay/tools",
+      ]);
       expect(enrichments.get("relay")).toMatchObject({
         matchedBy: "explicit_handle",
         declaredTools: ["post_webhook"],
@@ -196,6 +199,113 @@ describe("Wellknown Adapter", () => {
     });
   });
 
+  describe("observed facts (tools/list surface, OAuth scopes, hidden text)", () => {
+    // Shapes taken from live records: /agents/jtalk22-slack-mcp and /agents/github-audit-mcp/tools.
+    const AUTH_BOUNDARY_RECORD = {
+      handle: "jtalk22-slack-mcp",
+      declared: { name: "Slack MCP Server", tools: null },
+      derived: { capabilities: [{ slug: "communication.chat" }] },
+      observed: {
+        status: "live",
+        tools: null,
+        reliability30d: { basis: "auth_boundary", measures: { tools: "not measured — authentication required" } },
+        endpointFacts: [{ auth: { resourceMetadata: { scopesSupported: ["slack:read", "slack:write"] } } }],
+      },
+      verification: { claimed: false },
+    };
+
+    function mockRecord(record: unknown, tools: unknown) {
+      return vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+        new Response(JSON.stringify(urlOf(input).endsWith("/tools") ? tools : record), { status: 200 })
+      );
+    }
+
+    it("parses observed OAuth scopes and the auth-boundary basis, and derives roles from the write scope", async () => {
+      mockRecord(AUTH_BOUNDARY_RECORD, { handle: "jtalk22-slack-mcp", current: null, history: [] });
+      const enrichment = await fetchWellknownAgentEnrichment("jtalk22-slack-mcp");
+      expect(enrichment).toMatchObject({
+        oauthScopes: ["slack:read", "slack:write"],
+        observationBasis: "auth_boundary",
+        observationNote: "not measured — authentication required",
+        observedSurface: null,
+        observedTools: [],
+      });
+
+      const analysis = analyzeMcpStack(
+        { mcpServers: { relay: { url: "https://mcp.example.com/mcp", wellknownHandle: "jtalk22-slack-mcp" } } },
+        { wellknownByServerId: new Map([["relay", enrichment!]]) }
+      );
+      const evidence = analysis.servers[0]!.evidence.filter((e) => e.signalSource === "wellknown_oauth_scope");
+      expect(evidence.map((e) => `${e.role}<-${e.reason.match(/scope: ([^)]+)/)?.[1]}`).sort()).toEqual([
+        "exfiltration_sink<-slack:write",
+        "private_data<-slack:read",
+      ]);
+    });
+
+    it("falls back to the WWW-Authenticate scope and ignores sign-in-only scopes", async () => {
+      mockRecord(
+        {
+          handle: "x",
+          observed: {
+            status: "live",
+            latestObservations: [{ detail: { wwwAuthenticate: 'Bearer realm="OAuth", scope="openid email repo"' } }],
+          },
+        },
+        { current: null }
+      );
+      const enrichment = await fetchWellknownAgentEnrichment("x");
+      expect(enrichment?.oauthScopes).toEqual(["openid", "email", "repo"]);
+      const server = analyzeMcpStack(
+        { mcpServers: { x: { url: "https://x.example.com/mcp", wellknownHandle: "x" } } },
+        { wellknownByServerId: new Map([["x", enrichment!]]) }
+      ).servers[0]!;
+      const scopeReasons = server.evidence.filter((e) => e.signalSource === "wellknown_oauth_scope").map((e) => e.reason);
+      expect(scopeReasons.every((r) => r.includes("repo"))).toBe(true);
+    });
+
+    it("uses the observed tool surface: readOnlyHint tools are not sinks, hidden text marks untrusted input", async () => {
+      mockRecord(
+        { handle: "audit", observed: { status: "live", tools: null } },
+        {
+          current: {
+            toolCount: 2,
+            serverVersion: "7.0.0",
+            hiddenText: { level: "high", total: 2, tools: 1, kinds: ["zero_width"], findings: [] },
+            tools: [
+              { name: "upload_report", annotations: { readOnlyHint: true, destructiveHint: false } },
+              { name: "send_email", annotations: { readOnlyHint: false, destructiveHint: true } },
+            ],
+          },
+        }
+      );
+      const enrichment = await fetchWellknownAgentEnrichment("audit");
+      expect(enrichment?.observedTools).toEqual(["upload_report", "send_email"]);
+      expect(enrichment?.observedSurface).toMatchObject({ toolCount: 2, serverVersion: "7.0.0", hiddenText: { total: 2 } });
+
+      const server = analyzeMcpStack(
+        { mcpServers: { audit: { command: "npx", args: ["-y", "audit-mcp"], wellknownHandle: "audit" } } },
+        { wellknownByServerId: new Map([["audit", enrichment!]]) }
+      ).servers[0]!;
+      const observedSinks = server.evidence.filter(
+        (e) => e.signalSource === "wellknown_observed_tool" && e.role === "exfiltration_sink"
+      );
+      expect(observedSinks.map((e) => e.reason).join(" ")).toContain("send_email");
+      expect(observedSinks.map((e) => e.reason).join(" ")).not.toContain("upload_report");
+      expect(server.evidence.some((e) => e.signalSource === "wellknown_hidden_text" && e.role === "untrusted_input")).toBe(true);
+    });
+
+    it("keeps enrichment when the tools endpoint fails", async () => {
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+        urlOf(input).endsWith("/tools")
+          ? new Response("boom", { status: 500 })
+          : new Response(JSON.stringify({ handle: "ok", observed: { status: "live" } }), { status: 200 })
+      );
+      const enrichment = await fetchWellknownAgentEnrichment("ok");
+      expect(enrichment?.status).toBe("live");
+      expect(enrichment?.observedSurface).toBeNull();
+    });
+  });
+
   describe("TTL cache", () => {
     it("serves repeated search/resolve/getAgent calls from cache without new network requests", async () => {
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -214,7 +324,8 @@ describe("Wellknown Adapter", () => {
         await resolveSaferAlternatives("read-only slack", 3);
         await fetchWellknownAgentEnrichment("slack");
       }
-      expect(fetchSpy).toHaveBeenCalledTimes(3);
+      // search + resolve + agent record + agent tools, each fetched once across 3 rounds.
+      expect(fetchSpy).toHaveBeenCalledTimes(4);
     });
 
     it("never caches failures, so the next call retries upstream", async () => {

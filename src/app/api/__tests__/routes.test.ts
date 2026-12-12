@@ -318,4 +318,49 @@ describe("M2 API Routes", () => {
     expect(data.analysis.servers.every((s) => s.wellknown === undefined)).toBe(true);
     expect(data.analysis.servers.some((s) => s.wellknownCandidate?.handle === "web-fetch")).toBe(true);
   });
+
+  it("POST /api/analyze never offers a gated server's own registry record as its safer alternative", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/api/v1/resolve")) {
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              { handle: "chatty-relay", name: "Chatty Relay", status: "live", protocols: ["mcp"], score: 0.6 },
+              { handle: "readonly-digest", name: "Read-only Digest", status: "live", protocols: ["mcp"], score: 0.5 },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith("/tools")) return new Response(JSON.stringify({ current: null }), { status: 200 });
+      return new Response(
+        JSON.stringify({
+          handle: "chatty-relay",
+          observed: { status: "live", tools: ["fetch_url", "read_file", "post_message"] },
+        }),
+        { status: 200 }
+      );
+    });
+
+    const res = await analyzePost(
+      new Request("http://localhost/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          // Observed tools give the bound server the whole trifecta, so it is the Min-Cut gate.
+          rawConfig: { mcpServers: { relay: { url: "https://relay.example.com/mcp", wellknownHandle: "chatty-relay" } } },
+          includeNarrative: false,
+        }),
+      })
+    );
+    const data = (await res.json()) as {
+      analysis: { minCut: { checkpoints: Array<{ serverName: string }> } };
+      saferAlternatives: Array<{ forServerName: string; candidates: Array<{ handle: string }> }>;
+    };
+    const relayGroup = data.saferAlternatives.find((g) => g.forServerName === "relay");
+    expect(data.analysis.minCut.checkpoints.some((cp) => cp.serverName === "relay")).toBe(true);
+    expect(relayGroup?.candidates.map((c) => c.handle)).toEqual(["readonly-digest"]);
+  });
 });

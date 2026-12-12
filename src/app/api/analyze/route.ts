@@ -75,6 +75,13 @@ export async function POST(request: Request) {
             .filter((s) => s.roles.includes("exfiltration_sink"))
             .slice(0, 3)
             .map((s) => ({ id: s.id, name: s.name }));
+    // Registry handles bound to each target, so a server is never offered as its own replacement.
+    const boundHandles = new Map(
+      analysis.servers.map((s) => [
+        s.id,
+        new Set([s.wellknown?.handle, s.wellknownHandle].filter((h): h is string => Boolean(h)).map((h) => h.toLowerCase())),
+      ])
+    );
 
     const [narrative, saferAlternatives] = await Promise.all([
       includeNarrative ? generateRiskNarrative(analysis) : Promise.resolve(null),
@@ -83,13 +90,14 @@ export async function POST(request: Request) {
             fallbackTargets.map(async (target): Promise<SaferAlternativeGroup> => {
               const resolved = await resolveSaferAlternatives(
                 `read-only safe alternative to ${target.name} mcp server`,
-                3
+                4
               );
+              const own = boundHandles.get(target.id) ?? new Set<string>();
               return {
                 forServerId: target.id,
                 forServerName: target.name,
                 dataSource: resolved.dataSource,
-                candidates: resolved.candidates,
+                candidates: resolved.candidates.filter((c) => !own.has(c.handle.toLowerCase())).slice(0, 3),
               };
             })
           )

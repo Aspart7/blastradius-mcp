@@ -115,6 +115,27 @@ const TOOL_NAME_RULES: PatternRule[] = [
   },
 ];
 
+/**
+ * OAuth scopes observed by Wellknown on the live endpoint. Write-style scopes grant outbound side
+ * effects; read-style scopes on workspace data grant access to private data.
+ */
+const OAUTH_SCOPE_RULES: PatternRule[] = [
+  {
+    pattern: /(write|post|send|publish|create|delete|admin|manage|modify|update|upload|full_access|^repo$)/i,
+    roles: ["exfiltration_sink"],
+    reason: "Endpoint requests a write/outbound OAuth scope",
+    confidence: "high",
+  },
+  {
+    pattern: /(read|history|files|search|repo|mail|email|contacts|calendar|drive|docs|users|channels|messages)/i,
+    roles: ["private_data"],
+    reason: "Endpoint requests an OAuth scope over workspace data",
+    confidence: "medium",
+  },
+];
+
+const IDENTITY_ONLY_SCOPES = new Set(["openid", "profile", "email", "offline_access", "offline"]);
+
 /** Taint roles a single MCP tool name carries, using the same rules as server classification. */
 export function classifyToolName(tool: string): TaintRole[] {
   const roles = new Set<TaintRole>();
@@ -235,14 +256,63 @@ export function classifyServer(
     applyRules(envKey, ENV_KEY_RULES, "env_key", `env: ${envKey}`);
   }
 
-  // 3. Declared tools and observed Wellknown tools
-  const allTools = [...server.declaredTools, ...(wellknown?.observedTools ?? [])];
-  for (const tool of allTools) {
+  // 3. Declared tools (mcp.json)
+  for (const tool of server.declaredTools) {
     applyRules(tool, TOOL_NAME_RULES, "declared_tool", `tool: ${tool}`);
   }
 
-  // 4. Wellknown derived/declared capabilities
+  // 4. Tools Wellknown observed on the live server. A tool the server itself annotates as
+  //    readOnlyHint is not counted as an exfiltration sink.
   if (wellknown) {
+    const annotated = new Map((wellknown.observedSurface?.tools ?? []).map((t) => [t.name, t]));
+    for (const tool of wellknown.observedTools) {
+      const readOnly = annotated.get(tool)?.readOnlyHint === true;
+      for (const rule of TOOL_NAME_RULES) {
+        if (!rule.pattern.test(tool)) continue;
+        for (const role of rule.roles) {
+          if (role === "exfiltration_sink" && readOnly) continue;
+          addEvidence({
+            role,
+            reason: `${rule.reason} (observed tool: ${tool}${readOnly ? ", readOnlyHint" : ""})`,
+            signalSource: "wellknown_observed_tool",
+            confidence: "high",
+          });
+        }
+      }
+    }
+
+    // 5. OAuth scopes the live endpoint advertised to Wellknown's probes.
+    for (const scope of wellknown.oauthScopes ?? []) {
+      // Sign-in scopes identify the user; they grant no workspace data or side effects.
+      if (IDENTITY_ONLY_SCOPES.has(scope.toLowerCase())) continue;
+      for (const rule of OAUTH_SCOPE_RULES) {
+        if (!rule.pattern.test(scope)) continue;
+        for (const role of rule.roles) {
+          addEvidence({
+            role,
+            reason: `${rule.reason} (observed OAuth scope: ${scope})`,
+            signalSource: "wellknown_oauth_scope",
+            confidence: rule.confidence,
+          });
+        }
+      }
+    }
+
+    // 6. Hidden text in tool metadata (Wellknown scan): instructions the user never sees but the
+    //    model reads, i.e. a tool-poisoning channel for untrusted input.
+    const hidden = wellknown.observedSurface?.hiddenText;
+    if (hidden && hidden.total > 0 && hidden.level !== "none") {
+      addEvidence({
+        role: "untrusted_input",
+        reason: `Wellknown found ${hidden.total} hidden-text finding(s) in tool metadata (level: ${hidden.level}${
+          hidden.kinds.length ? `; ${hidden.kinds.join(", ")}` : ""
+        }) — tool-poisoning vector`,
+        signalSource: "wellknown_hidden_text",
+        confidence: "high",
+      });
+    }
+
+    // 7. Wellknown derived/declared capabilities
     for (const cap of wellknown.capabilities) {
       applyRules(cap, WELLKNOWN_CAPABILITY_RULES, "wellknown_capability", `wellknown: ${cap}`);
     }

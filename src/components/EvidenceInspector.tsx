@@ -3,6 +3,33 @@
 import { X } from "lucide-react";
 import { Pill, ROLE_META } from "@/components/ui";
 import type { BlastRadiusAnalysis, ClassifiedServer } from "@/components/types";
+import type { WellknownObservedTool } from "@/lib/engine/types";
+
+function ObservedToolList({ tools }: { tools: WellknownObservedTool[] }) {
+  return (
+    <ul className="flex flex-wrap gap-1">
+      {tools.map((tool) => (
+        <li
+          key={tool.name}
+          className={`rounded border px-1.5 py-0.5 font-mono text-[11px] ${
+            tool.destructiveHint ? "border-leak/40 bg-leak/10 text-rose-300" : "border-line-strong bg-canvas text-ink"
+          }`}
+          title={[
+            tool.readOnlyHint ? "readOnlyHint" : null,
+            tool.destructiveHint ? "destructiveHint" : null,
+            tool.openWorldHint ? "openWorldHint" : null,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "no annotations"}
+        >
+          {tool.name}
+          {tool.readOnlyHint && <span className="ml-1 text-emerald-400">RO</span>}
+          {tool.destructiveHint && <span className="ml-1">!</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function ToolList({ tools, empty }: { tools: string[]; empty: string }) {
   if (tools.length === 0) {
@@ -37,7 +64,9 @@ export function EvidenceInspector({
     wk?.declaredTools && wk.declaredTools.length > 0 ? "DECLARED (Wellknown record)" : "DECLARED (mcp.json)";
   const declared = new Set([...server.declaredTools, ...(wk?.declaredTools ?? [])]);
   const observed = wk?.observedTools ?? [];
-  const shadowTools = observed.filter((tool) => !declared.has(tool));
+  // Only meaningful when something was declared; a server added straight from the registry declares nothing.
+  const shadowTools = declared.size > 0 ? observed.filter((tool) => !declared.has(tool)) : [];
+  const surface = wk?.observedSurface ?? null;
   const matchLabel =
     wk?.matchedBy === "explicit_handle"
       ? "explicit wellknownHandle"
@@ -156,14 +185,51 @@ export function EvidenceInspector({
                   <ToolList tools={wkDeclared} empty="No tools declared." />
                 </div>
                 <div>
-                  <p className="mb-1 font-mono text-[10.5px] text-ink-faint">OBSERVED (Wellknown)</p>
-                  <ToolList tools={observed} empty="No tools observed." />
+                  <p className="mb-1 font-mono text-[10.5px] text-ink-faint">
+                    OBSERVED (Wellknown{surface?.serverVersion ? ` · v${surface.serverVersion}` : ""})
+                  </p>
+                  {surface && surface.tools.length > 0 ? (
+                    <ObservedToolList tools={surface.tools} />
+                  ) : observed.length > 0 ? (
+                    <ToolList tools={observed} empty="" />
+                  ) : (
+                    <p className="font-mono text-[11px] text-ink-faint">
+                      {wk.observationBasis === "auth_boundary"
+                        ? "Not observable: the endpoint answers only behind authentication."
+                        : "No tools observed yet."}
+                    </p>
+                  )}
                 </div>
               </div>
               {shadowTools.length > 0 && (
                 <p className="rounded border border-leak/30 bg-leak/10 px-2 py-1 font-mono text-[11px] text-rose-300">
                   {shadowTools.length} observed tool(s) not declared locally: {shadowTools.join(", ")}
                 </p>
+              )}
+              {surface && (
+                <p
+                  className={`rounded border px-2 py-1 font-mono text-[11px] ${
+                    surface.hiddenText.total > 0
+                      ? "border-leak/30 bg-leak/10 text-rose-300"
+                      : "border-safe/30 bg-safe/5 text-emerald-300"
+                  }`}
+                >
+                  Hidden-text scan:{" "}
+                  {surface.hiddenText.total > 0
+                    ? `${surface.hiddenText.total} finding(s) · ${surface.hiddenText.level}${
+                        surface.hiddenText.kinds.length ? ` · ${surface.hiddenText.kinds.join(", ")}` : ""
+                      } (tool-poisoning risk)`
+                    : `clean across ${surface.toolCount} observed tool(s)`}
+                </p>
+              )}
+              {(wk.oauthScopes?.length ?? 0) > 0 && (
+                <div>
+                  <p className="mb-1 font-mono text-[10.5px] text-ink-faint">OBSERVED OAUTH SCOPES (live endpoint)</p>
+                  <ToolList tools={wk.oauthScopes ?? []} empty="" />
+                </div>
+              )}
+              {wk.observationNote && (
+                <p className="text-[11px] leading-snug text-ink-faint">Wellknown: {wk.observationNote}</p>
               )}
               {wk.capabilities.length > 0 && (
                 <div>

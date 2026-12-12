@@ -17,8 +17,34 @@ export type ServerTransport = "stdio" | "http" | "sse" | "unknown";
 export interface RoleEvidence {
   role: TaintRole;
   reason: string;
-  signalSource: "server_name" | "command_args" | "env_key" | "declared_tool" | "wellknown_capability";
+  signalSource:
+    | "server_name"
+    | "command_args"
+    | "env_key"
+    | "declared_tool"
+    | "wellknown_capability"
+    | "wellknown_observed_tool"
+    | "wellknown_oauth_scope"
+    | "wellknown_hidden_text";
   confidence: ConfidenceLevel;
+}
+
+/** A tool Wellknown observed from the live server's own `tools/list` (annotations are the server's). */
+export interface WellknownObservedTool {
+  name: string;
+  readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+  openWorldHint?: boolean;
+}
+
+/** Wellknown's observed tool surface (`GET /api/v1/agents/{handle}/tools`). */
+export interface WellknownObservedSurface {
+  toolCount: number;
+  tools: WellknownObservedTool[];
+  /** Wellknown's scan for hidden/invisible text in tool metadata (a tool-poisoning vector). */
+  hiddenText: { level: string; total: number; kinds: string[] };
+  serverVersion: string | null;
+  lastSeenAt: string | null;
 }
 
 export interface WellknownEnrichment {
@@ -33,6 +59,14 @@ export interface WellknownEnrichment {
   declaredTools?: string[];
   /** Why this record was trusted to contribute taint roles. */
   matchedBy?: "explicit_handle" | "package_identity" | "endpoint_identity";
+  /** Observed tools/list surface, or null when Wellknown has not observed one. */
+  observedSurface?: WellknownObservedSurface | null;
+  /** OAuth scopes the live endpoint advertised to Wellknown's probes (RFC 9728 metadata). */
+  oauthScopes?: string[];
+  /** How Wellknown's liveness was measured, e.g. `auth_boundary` (tools hidden behind auth). */
+  observationBasis?: string | null;
+  /** Wellknown's own note on what it could (not) measure about the tools. */
+  observationNote?: string | null;
   dataSource: "wellknown_live" | "local_catalog_fallback";
 }
 

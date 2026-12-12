@@ -4,6 +4,8 @@ import type {
   ParsedServerConfig,
   WellknownCandidateMatch,
   WellknownEnrichment,
+  WellknownObservedSurface,
+  WellknownObservedTool,
 } from "@/lib/engine/types";
 
 export interface WellknownSearchCandidate {
@@ -257,8 +259,75 @@ function extractToolNames(raw: unknown): string[] {
   return names;
 }
 
+const optionalBool = (value: unknown): boolean | undefined => (typeof value === "boolean" ? value : undefined);
+
+/** Parses `GET /api/v1/agents/{handle}/tools` (observed tools/list + hidden-text scan). */
+export function parseObservedSurface(raw: unknown): WellknownObservedSurface | null {
+  const current = asRecord(asRecord(raw)?.current);
+  if (!current) return null;
+  const tools: WellknownObservedTool[] = [];
+  for (const item of Array.isArray(current.tools) ? current.tools : []) {
+    const tool = asRecord(item);
+    const name = tool ? asString(tool.name).trim() : "";
+    if (!tool || !name) continue;
+    const annotations = asRecord(tool.annotations);
+    tools.push({
+      name: name.slice(0, 120),
+      readOnlyHint: optionalBool(annotations?.readOnlyHint),
+      destructiveHint: optionalBool(annotations?.destructiveHint),
+      openWorldHint: optionalBool(annotations?.openWorldHint),
+    });
+    if (tools.length >= 200) break;
+  }
+  const hidden = asRecord(current.hiddenText);
+  return {
+    toolCount: typeof current.toolCount === "number" ? current.toolCount : tools.length,
+    tools,
+    hiddenText: {
+      level: asString(hidden?.level, "unknown"),
+      total: typeof hidden?.total === "number" ? hidden.total : 0,
+      kinds: Array.isArray(hidden?.kinds) ? hidden.kinds.filter((k): k is string => typeof k === "string") : [],
+    },
+    serverVersion: asString(current.serverVersion) || null,
+    lastSeenAt: asString(current.lastSeenAt) || null,
+  };
+}
+
+/** OAuth scopes advertised by the live endpoint (RFC 9728 metadata, else the WWW-Authenticate scope). */
+export function extractObservedOauthScopes(observed: Record<string, unknown> | null): string[] {
+  const scopes = new Set<string>();
+  for (const fact of Array.isArray(observed?.endpointFacts) ? observed.endpointFacts : []) {
+    const supported = asRecord(asRecord(asRecord(fact)?.auth)?.resourceMetadata)?.scopesSupported;
+    if (Array.isArray(supported)) {
+      supported.forEach((s) => typeof s === "string" && s.trim() && scopes.add(s.trim()));
+    }
+  }
+  if (scopes.size === 0) {
+    for (const obs of Array.isArray(observed?.latestObservations) ? observed.latestObservations : []) {
+      const header = asString(asRecord(asRecord(obs)?.detail)?.wwwAuthenticate);
+      const match = /scope="([^"]*)"/.exec(header);
+      if (match?.[1]) {
+        match[1].split(/\s+/).forEach((s) => s && scopes.add(s));
+        break;
+      }
+    }
+  }
+  return [...scopes].slice(0, 40);
+}
+
+async function fetchWellknownJson(url: string): Promise<Record<string, unknown> | null> {
+  const res = await fetch(url, {
+    method: "GET",
+    headers: buildHeaders(false),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    cache: "no-store",
+  });
+  return res.ok ? asRecord(await res.json()) : null;
+}
+
 /**
- * Fetches full declared/derived/observed agent facts via Wellknown GET /api/v1/agents/{handle}.
+ * Fetches full declared/derived/observed agent facts via Wellknown GET /api/v1/agents/{handle},
+ * plus the observed tool surface from GET /api/v1/agents/{handle}/tools (best effort).
  */
 export async function fetchWellknownAgentEnrichment(
   handle: string
@@ -269,30 +338,28 @@ export async function fetchWellknownAgentEnrichment(
   }
 
   const { wellknownBaseUrl } = getEnv();
-  const url = `${wellknownBaseUrl}/api/v1/agents/${encodeURIComponent(cleanHandle)}`;
+  const base = `${wellknownBaseUrl}/api/v1/agents/${encodeURIComponent(cleanHandle)}`;
   const cacheKey = `agent:${cleanHandle.toLowerCase()}`;
   const cached = wellknownCache.get(cacheKey) as WellknownEnrichment | undefined;
   if (cached) return cached;
 
   try {
-    const res = await fetch(url, {
-      method: "GET",
-      headers: buildHeaders(false),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-
-    const body = asRecord(await res.json());
+    const [body, toolsBody] = await Promise.all([
+      fetchWellknownJson(base),
+      fetchWellknownJson(`${base}/tools`).catch(() => null),
+    ]);
     if (!body) return null;
 
     const declared = asRecord(body.declared);
     const derived = asRecord(body.derived);
     const observed = asRecord(body.observed);
     const verification = asRecord(body.verification);
+    const reliability = asRecord(observed?.reliability30d);
 
     const declaredEndpoints = Array.isArray(declared?.endpoints) ? declared.endpoints : [];
     const firstEndpoint = asRecord(declaredEndpoints[0]);
+    const observedSurface = parseObservedSurface(toolsBody);
+    const recordObservedTools = extractToolNames(observed?.tools);
 
     const enrichment: WellknownEnrichment = {
       handle: asString(body.handle, cleanHandle),
@@ -301,8 +368,13 @@ export async function fetchWellknownAgentEnrichment(
       claimVerified: verification?.claimed === true || verification?.verified === true,
       primaryEndpointUrl: firstEndpoint ? asString(firstEndpoint.url) || null : null,
       capabilities: extractCapabilitySlugs(derived?.capabilities),
-      observedTools: extractToolNames(observed?.tools),
+      observedTools:
+        recordObservedTools.length > 0 ? recordObservedTools : (observedSurface?.tools.map((t) => t.name) ?? []),
       declaredTools: extractToolNames(declared?.tools),
+      observedSurface,
+      oauthScopes: extractObservedOauthScopes(observed),
+      observationBasis: asString(reliability?.basis) || null,
+      observationNote: asString(asRecord(reliability?.measures)?.tools) || null,
       dataSource: "wellknown_live",
     };
     wellknownCache.set(cacheKey, enrichment);
