@@ -2,10 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as analyzePost } from "@/app/api/analyze/route";
 import { POST as simulatePost } from "@/app/api/simulate/route";
 import { GET as searchGet } from "@/app/api/wellknown/search/route";
+import { clearWellknownCache } from "@/lib/adapters/wellknown";
 import { PRESET_STACKS } from "@/lib/presets/stacks";
 
 describe("M2 API Routes", () => {
   afterEach(() => {
+    clearWellknownCache();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
@@ -196,5 +198,46 @@ describe("M2 API Routes", () => {
       })
     );
     expect(badRes.status).toBe(400);
+  });
+
+  it("POST /api/analyze does not let a weak Wellknown hit fabricate paths (12, not 24)", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/api/v1/search")) {
+        return new Response(
+          JSON.stringify({
+            results: [{ handle: "web-fetch", name: "Web Fetch", status: "live", protocols: ["mcp"], score: 0.7774 }],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes("/api/v1/agents/")) {
+        return new Response(
+          JSON.stringify({
+            handle: "web-fetch",
+            derived: { capabilities: ["data.database", "communication.messaging"] },
+            observed: { status: "live", tools: ["read_secret", "send_email"] },
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ candidates: [] }), { status: 200 });
+    });
+
+    const preset = PRESET_STACKS[0]!;
+    const res = await analyzePost(
+      new Request("http://localhost/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawConfig: preset.config, enrichWithWellknown: true, includeNarrative: false }),
+      })
+    );
+    const data = (await res.json()) as {
+      analysis: { totalAttackPaths: number; servers: Array<{ wellknown?: unknown; wellknownCandidate?: { handle: string } }> };
+    };
+    expect(data.analysis.totalAttackPaths).toBe(12);
+    expect(data.analysis.servers.every((s) => s.wellknown === undefined)).toBe(true);
+    expect(data.analysis.servers.some((s) => s.wellknownCandidate?.handle === "web-fetch")).toBe(true);
   });
 });

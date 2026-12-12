@@ -8,6 +8,7 @@ import type {
   MinCutResult,
   RawStackInput,
   RiskGrade,
+  WellknownCandidateMatch,
   WellknownEnrichment,
 } from "@/lib/engine/types";
 
@@ -414,25 +415,56 @@ export function computeMinCutCheckpoints(
   };
 }
 
-function computeOverallScore(servers: ClassifiedServer[], paths: AttackPath[]): {
+/**
+ * Score bands by number of Lethal Trifecta paths. Within a band the score moves smoothly with path
+ * volume, the share of servers on a lethal chain, and mean + max path severity, so the score never
+ * saturates early and always drops visibly when a remediation removes chains.
+ */
+const SCORE_BANDS: ReadonlyArray<{ minPaths: number; maxPaths: number; lo: number; hi: number }> = [
+  { minPaths: 1, maxPaths: 2, lo: 45, hi: 62 },
+  { minPaths: 3, maxPaths: 6, lo: 63, hi: 78 },
+  { minPaths: 7, maxPaths: 12, lo: 79, hi: 90 },
+  { minPaths: 13, maxPaths: 40, lo: 91, hi: 100 },
+];
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
+}
+
+export function computeOverallScore(servers: ClassifiedServer[], paths: AttackPath[]): {
   score: number;
   grade: RiskGrade;
 } {
   if (paths.length === 0) {
+    // No complete Untrusted -> Private -> Sink chain exists: always SAFE, with a small residual score
+    // reflecting how many trifecta "ingredients" are present (5..22).
     const hasPrivate = servers.some((s) => s.roles.includes("private_data"));
     const hasSink = servers.some((s) => s.roles.includes("exfiltration_sink"));
-    if (hasPrivate && hasSink) {
-      return { score: 25, grade: "LOW" };
-    }
-    if (hasPrivate || hasSink) {
-      return { score: 12, grade: "SAFE" };
-    }
-    return { score: 5, grade: "SAFE" };
+    const hasUntrusted = servers.some((s) => s.roles.includes("untrusted_input"));
+    const ingredients = [hasPrivate, hasSink, hasUntrusted].filter(Boolean).length;
+    return { score: 5 + Math.min(17, ingredients * 6), grade: "SAFE" };
   }
 
-  const maxPath = paths[0]?.severityScore ?? 70;
-  const volumeBonus = Math.min(20, Math.round(Math.log2(paths.length + 1) * 7));
-  const score = Math.min(100, Math.round(maxPath * 0.82 + volumeBonus));
+  const pathCount = paths.length;
+  const band =
+    SCORE_BANDS.find((b) => pathCount >= b.minPaths && pathCount <= b.maxPaths) ??
+    SCORE_BANDS[SCORE_BANDS.length - 1]!;
+
+  const involved = new Set(paths.flatMap((p) => p.involvedServerIds));
+  const involvedShare = servers.length > 0 ? involved.size / servers.length : 1;
+  const maxSeverity = Math.max(...paths.map((p) => p.severityScore));
+  const meanSeverity = paths.reduce((sum, p) => sum + p.severityScore, 0) / pathCount;
+
+  // Path severities live in ~62..100; normalise to 0..1 so they spread the score inside a band.
+  const sevNorm = (value: number) => clamp01((value - 60) / 40);
+  const intensity = clamp01(0.4 * involvedShare + 0.3 * sevNorm(meanSeverity) + 0.3 * sevNorm(maxSeverity));
+  const countPosition =
+    band.maxPaths === band.minPaths
+      ? 1
+      : clamp01((pathCount - band.minPaths) / (band.maxPaths - band.minPaths));
+
+  const position = 0.55 * countPosition + 0.45 * intensity;
+  const score = Math.round(band.lo + position * (band.hi - band.lo));
 
   const grade: RiskGrade =
     score >= 80
@@ -451,6 +483,8 @@ function computeOverallScore(servers: ClassifiedServer[], paths: AttackPath[]): 
 export interface AnalyzeOptions {
   stackId?: string;
   wellknownByServerId?: Map<string, WellknownEnrichment>;
+  /** Weak Wellknown hits attached for transparency only (never used for taint roles). */
+  wellknownCandidateByServerId?: Map<string, WellknownCandidateMatch>;
 }
 
 /**
@@ -463,9 +497,11 @@ export function analyzeMcpStack(
 ): BlastRadiusAnalysis {
   const { servers: parsedServers, warnings } = parseMcpStackConfig(rawInput);
 
-  const classifiedServers = parsedServers.map((server) =>
-    classifyServer(server, options.wellknownByServerId?.get(server.id))
-  );
+  const classifiedServers = parsedServers.map((server) => {
+    const classified = classifyServer(server, options.wellknownByServerId?.get(server.id));
+    const candidate = options.wellknownCandidateByServerId?.get(server.id);
+    return candidate && !classified.wellknown ? { ...classified, wellknownCandidate: candidate } : classified;
+  });
 
   const allAttackPaths = enumerateLethalTrifectaPaths(classifiedServers);
   const minCut = computeMinCutCheckpoints(classifiedServers, allAttackPaths);

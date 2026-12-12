@@ -8,7 +8,7 @@ import { analyzeMcpStack } from "@/lib/engine/graph";
 import { MAX_CONFIG_BYTES, parseMcpStackConfig, StackParseError } from "@/lib/engine/parser";
 import { buildHumanOversightPolicy } from "@/lib/engine/policy";
 import { buildTrustReceipt } from "@/lib/engine/receipt";
-import type { RawStackInput, WellknownEnrichment } from "@/lib/engine/types";
+import type { RawStackInput, WellknownCandidateMatch, WellknownEnrichment } from "@/lib/engine/types";
 import { getPresetById, PRESET_STACKS } from "@/lib/presets/stacks";
 
 export const MCP_SERVER_NAME = "blastradius";
@@ -127,10 +127,17 @@ export function createBlastRadiusMcpServer(): McpServer {
       runTool("analyze_mcp_stack", async () => {
         const { raw, stackId } = resolveStackInput(args);
         const enrich = args.enrichWithWellknown ?? true;
-        const wellknownByServerId = enrich
+        const { enrichments: wellknownByServerId, candidateMatches } = enrich
           ? await enrichServersWithWellknown(parseMcpStackConfig(raw).servers)
-          : new Map<string, WellknownEnrichment>();
-        const analysis = analyzeMcpStack(raw, { stackId, wellknownByServerId });
+          : {
+              enrichments: new Map<string, WellknownEnrichment>(),
+              candidateMatches: new Map<string, WellknownCandidateMatch>(),
+            };
+        const analysis = analyzeMcpStack(raw, {
+          stackId,
+          wellknownByServerId,
+          wellknownCandidateByServerId: candidateMatches,
+        });
 
         return {
           stackId: analysis.stackId,
@@ -144,6 +151,7 @@ export function createBlastRadiusMcpServer(): McpServer {
           warnings: analysis.warnings,
           wellknownEnrichment: {
             enrichedServers: wellknownByServerId.size,
+            weakCandidateMatches: candidateMatches.size,
             dataSource: !enrich
               ? "disabled"
               : wellknownByServerId.size > 0

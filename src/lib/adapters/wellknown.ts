@@ -1,5 +1,10 @@
+import { TtlCache } from "@/lib/cache/ttlCache";
 import { getEnv } from "@/lib/config/env";
-import type { ParsedServerConfig, WellknownEnrichment } from "@/lib/engine/types";
+import type {
+  ParsedServerConfig,
+  WellknownCandidateMatch,
+  WellknownEnrichment,
+} from "@/lib/engine/types";
 
 export interface WellknownSearchCandidate {
   id: string;
@@ -29,6 +34,22 @@ export interface WellknownResolveResponse {
 }
 
 const REQUEST_TIMEOUT_MS = 15000;
+
+/** Successful live registry responses are cached for 7 minutes (max 200 entries per instance). */
+export const WELLKNOWN_CACHE_TTL_MS = 7 * 60 * 1000;
+export const WELLKNOWN_CACHE_MAX_ENTRIES = 200;
+
+type CachedValue = WellknownSearchResponse | WellknownResolveResponse | WellknownEnrichment;
+const wellknownCache = new TtlCache<CachedValue>(WELLKNOWN_CACHE_TTL_MS, WELLKNOWN_CACHE_MAX_ENTRIES);
+
+/** Test/ops hook: drops every cached Wellknown response. */
+export function clearWellknownCache(): void {
+  wellknownCache.clear();
+}
+
+export function getWellknownCacheSize(): number {
+  return wellknownCache.size;
+}
 
 function buildHeaders(includeJsonContentType = false): Record<string, string> {
   const { wellknownApiKey } = getEnv();
@@ -109,6 +130,9 @@ export async function searchWellknownServers(
   const boundedLimit = Math.min(10, Math.max(1, Math.floor(limit)));
   const { wellknownBaseUrl } = getEnv();
   const url = `${wellknownBaseUrl}/api/v1/search?q=${encodeURIComponent(cleanQuery)}&limit=${boundedLimit}`;
+  const cacheKey = `search:${cleanQuery.toLowerCase()}:${boundedLimit}`;
+  const cached = wellknownCache.get(cacheKey) as WellknownSearchResponse | undefined;
+  if (cached) return cached;
 
   try {
     const res = await fetch(url, {
@@ -133,11 +157,13 @@ export async function searchWellknownServers(
       .map(normalizeCandidate)
       .filter((item): item is WellknownSearchCandidate => item !== null);
 
-    return {
+    const live: WellknownSearchResponse = {
       query: cleanQuery,
       dataSource: "wellknown_live",
       candidates,
     };
+    wellknownCache.set(cacheKey, live);
+    return live;
   } catch (error) {
     return {
       query: cleanQuery,
@@ -162,6 +188,10 @@ export async function resolveSaferAlternatives(
 
   const { wellknownBaseUrl } = getEnv();
   const url = `${wellknownBaseUrl}/api/v1/resolve`;
+  const boundedLimit = Math.min(8, Math.max(1, Math.floor(limit)));
+  const cacheKey = `resolve:${cleanNeed.toLowerCase()}:${boundedLimit}`;
+  const cached = wellknownCache.get(cacheKey) as WellknownResolveResponse | undefined;
+  if (cached) return cached;
 
   try {
     const res = await fetch(url, {
@@ -171,7 +201,7 @@ export async function resolveSaferAlternatives(
         need: cleanNeed,
         protocols: ["mcp"],
         requireLive: true,
-        limit: Math.min(8, Math.max(1, Math.floor(limit))),
+        limit: boundedLimit,
       }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       cache: "no-store",
@@ -192,11 +222,13 @@ export async function resolveSaferAlternatives(
       .map(normalizeCandidate)
       .filter((item): item is WellknownSearchCandidate => item !== null);
 
-    return {
+    const live: WellknownResolveResponse = {
       need: cleanNeed,
       dataSource: "wellknown_live",
       candidates,
     };
+    wellknownCache.set(cacheKey, live);
+    return live;
   } catch (error) {
     return {
       need: cleanNeed,
@@ -205,6 +237,21 @@ export async function resolveSaferAlternatives(
       error: error instanceof Error ? error.message : "Wellknown resolve failed",
     };
   }
+}
+
+function extractToolNames(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const names: string[] = [];
+  for (const tool of raw) {
+    if (typeof tool === "string" && tool.trim()) {
+      names.push(tool.trim());
+    } else {
+      const obj = asRecord(tool);
+      const name = obj ? asString(obj.name) : "";
+      if (name) names.push(name);
+    }
+  }
+  return names;
 }
 
 /**
@@ -220,6 +267,9 @@ export async function fetchWellknownAgentEnrichment(
 
   const { wellknownBaseUrl } = getEnv();
   const url = `${wellknownBaseUrl}/api/v1/agents/${encodeURIComponent(cleanHandle)}`;
+  const cacheKey = `agent:${cleanHandle.toLowerCase()}`;
+  const cached = wellknownCache.get(cacheKey) as WellknownEnrichment | undefined;
+  if (cached) return cached;
 
   try {
     const res = await fetch(url, {
@@ -238,67 +288,179 @@ export async function fetchWellknownAgentEnrichment(
     const observed = asRecord(body.observed);
     const verification = asRecord(body.verification);
 
-    const observedToolsRaw = Array.isArray(observed?.tools) ? observed.tools : [];
-    const observedTools: string[] = [];
-    for (const tool of observedToolsRaw) {
-      if (typeof tool === "string" && tool.trim()) {
-        observedTools.push(tool.trim());
-      } else {
-        const obj = asRecord(tool);
-        const name = obj ? asString(obj.name) : "";
-        if (name) observedTools.push(name);
-      }
-    }
-
     const declaredEndpoints = Array.isArray(declared?.endpoints) ? declared.endpoints : [];
     const firstEndpoint = asRecord(declaredEndpoints[0]);
 
-    return {
+    const enrichment: WellknownEnrichment = {
       handle: asString(body.handle, cleanHandle),
       name: asString(declared?.name, cleanHandle),
       status: asString(observed?.status, "unknown"),
       claimVerified: verification?.claimed === true || verification?.verified === true,
       primaryEndpointUrl: firstEndpoint ? asString(firstEndpoint.url) || null : null,
       capabilities: extractCapabilitySlugs(derived?.capabilities),
-      observedTools,
+      observedTools: extractToolNames(observed?.tools),
+      declaredTools: extractToolNames(declared?.tools),
       dataSource: "wellknown_live",
     };
+    wellknownCache.set(cacheKey, enrichment);
+    return enrichment;
   } catch {
     return null;
   }
 }
 
-const MAX_ENRICHED_SERVERS = 6;
+/* ---------------------------------------------------------------------------------------------- */
+/* Strict matching: a registry record only contributes taint roles when it is provably the same    */
+/* server. Otherwise a different server's capabilities would fabricate Lethal Trifecta paths.      */
+/* ---------------------------------------------------------------------------------------------- */
+
+export const STRONG_MATCH_MIN_SCORE = 0.88;
+
+const GENERIC_NAME_TOKENS = new Set([
+  "mcp",
+  "server",
+  "servers",
+  "modelcontextprotocol",
+  "model",
+  "context",
+  "protocol",
+  "official",
+  "the",
+  "npx",
+  "y",
+]);
+
+export function significantNameTokens(value: string): string[] {
+  return Array.from(
+    new Set(
+      value
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((token) => token.length > 0 && !GENERIC_NAME_TOKENS.has(token))
+    )
+  ).sort();
+}
+
+function sameTokenSet(a: string[], b: string[]): boolean {
+  return a.length > 0 && a.length === b.length && a.every((token, idx) => token === b[idx]);
+}
+
+export interface WellknownMatchVerdict {
+  strong: boolean;
+  matchedBy: "exact_name" | "high_score" | null;
+  reason: string;
+}
 
 /**
- * Enriches up to 6 parsed servers with live Wellknown facts: a declared `wellknownHandle` is looked up
- * directly, otherwise the server name is searched and the top hit is fetched. Servers that cannot be
- * resolved are simply absent from the returned map (never fabricated).
+ * A search hit is a strong match only if it is live, speaks MCP, and either its handle/name tokens
+ * equal the server-name tokens exactly or the registry relevance score is >= 0.88.
+ */
+export function evaluateWellknownMatch(
+  serverName: string,
+  candidate: WellknownSearchCandidate
+): WellknownMatchVerdict {
+  if (candidate.status !== "live") {
+    return { strong: false, matchedBy: null, reason: `status is "${candidate.status}", not "live"` };
+  }
+  if (!candidate.protocols.map((p) => p.toLowerCase()).includes("mcp")) {
+    return { strong: false, matchedBy: null, reason: "record does not declare the mcp protocol" };
+  }
+  const serverTokens = significantNameTokens(serverName);
+  if (
+    sameTokenSet(serverTokens, significantNameTokens(candidate.handle)) ||
+    sameTokenSet(serverTokens, significantNameTokens(candidate.name))
+  ) {
+    return { strong: true, matchedBy: "exact_name", reason: "handle/name tokens equal the server name" };
+  }
+  if (candidate.score >= STRONG_MATCH_MIN_SCORE) {
+    return {
+      strong: true,
+      matchedBy: "high_score",
+      reason: `registry score ${candidate.score.toFixed(2)} >= ${STRONG_MATCH_MIN_SCORE}`,
+    };
+  }
+  return {
+    strong: false,
+    matchedBy: null,
+    reason: `name tokens differ and score ${candidate.score.toFixed(2)} < ${STRONG_MATCH_MIN_SCORE}`,
+  };
+}
+
+export interface WellknownEnrichmentResult {
+  /** Strong matches: these records feed taint classification. */
+  enrichments: Map<string, WellknownEnrichment>;
+  /** Weak matches: informational only, never used for taint roles. */
+  candidateMatches: Map<string, WellknownCandidateMatch>;
+}
+
+const MAX_ENRICHED_SERVERS = 6;
+const SEARCH_CANDIDATES_PER_SERVER = 3;
+
+/**
+ * Enriches up to 6 parsed servers with live Wellknown facts. An explicit `wellknownHandle` is trusted
+ * directly; otherwise the server name is searched and the first strict match (see
+ * `evaluateWellknownMatch`) is fetched. Weak hits are kept as `candidateMatches` for transparency.
+ * Servers that cannot be resolved are simply absent (never fabricated).
  */
 export async function enrichServersWithWellknown(
   servers: ParsedServerConfig[]
-): Promise<Map<string, WellknownEnrichment>> {
+): Promise<WellknownEnrichmentResult> {
   const targetServers = servers.slice(0, MAX_ENRICHED_SERVERS);
-  const enrichments = await Promise.all(
-    targetServers.map(async (server): Promise<[string, WellknownEnrichment | null]> => {
-      if (server.wellknownHandle) {
-        return [server.id, await fetchWellknownAgentEnrichment(server.wellknownHandle)];
-      }
+  const results = await Promise.all(
+    targetServers.map(
+      async (
+        server
+      ): Promise<{ id: string; enrichment: WellknownEnrichment | null; candidate: WellknownCandidateMatch | null }> => {
+        if (server.wellknownHandle) {
+          const enrichment = await fetchWellknownAgentEnrichment(server.wellknownHandle);
+          return {
+            id: server.id,
+            enrichment: enrichment ? { ...enrichment, matchedBy: "explicit_handle" } : null,
+            candidate: null,
+          };
+        }
 
-      const searchRes = await searchWellknownServers(server.name, 1);
-      const topHandle = searchRes.candidates[0]?.handle;
-      if (!topHandle) {
-        return [server.id, null];
+        const searchRes = await searchWellknownServers(server.name, SEARCH_CANDIDATES_PER_SERVER);
+        if (searchRes.dataSource !== "wellknown_live" || searchRes.candidates.length === 0) {
+          return { id: server.id, enrichment: null, candidate: null };
+        }
+
+        for (const candidate of searchRes.candidates) {
+          const verdict = evaluateWellknownMatch(server.name, candidate);
+          if (verdict.strong && verdict.matchedBy) {
+            const enrichment = await fetchWellknownAgentEnrichment(candidate.handle);
+            if (enrichment) {
+              return { id: server.id, enrichment: { ...enrichment, matchedBy: verdict.matchedBy }, candidate: null };
+            }
+          }
+        }
+
+        const top = searchRes.candidates[0];
+        if (!top) return { id: server.id, enrichment: null, candidate: null };
+        const verdict = evaluateWellknownMatch(server.name, top);
+        return {
+          id: server.id,
+          enrichment: null,
+          candidate: {
+            handle: top.handle,
+            name: top.name,
+            status: top.status,
+            score: top.score,
+            protocols: top.protocols,
+            reason: verdict.reason,
+            dataSource: "wellknown_live",
+          },
+        };
       }
-      return [server.id, await fetchWellknownAgentEnrichment(topHandle)];
-    })
+    )
   );
 
-  const map = new Map<string, WellknownEnrichment>();
-  for (const [serverId, enrichment] of enrichments) {
-    if (enrichment) {
-      map.set(serverId, enrichment);
-    }
+  const enrichments = new Map<string, WellknownEnrichment>();
+  const candidateMatches = new Map<string, WellknownCandidateMatch>();
+  for (const { id, enrichment, candidate } of results) {
+    if (enrichment) enrichments.set(id, enrichment);
+    else if (candidate) candidateMatches.set(id, candidate);
   }
-  return map;
+  return { enrichments, candidateMatches };
 }
+

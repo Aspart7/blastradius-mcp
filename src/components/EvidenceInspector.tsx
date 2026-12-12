@@ -31,9 +31,21 @@ export function EvidenceInspector({
   const checkpoint = analysis.minCut.checkpoints.find((cp) => cp.serverId === server.id);
   const involvedPaths = analysis.attackPaths.filter((p) => p.involvedServerIds.includes(server.id));
   const wk = server.wellknown;
-  const declared = new Set(server.declaredTools);
+  const weak = server.wellknownCandidate;
+  const wkDeclared = wk?.declaredTools && wk.declaredTools.length > 0 ? wk.declaredTools : server.declaredTools;
+  const declaredLabel =
+    wk?.declaredTools && wk.declaredTools.length > 0 ? "DECLARED (Wellknown record)" : "DECLARED (mcp.json)";
+  const declared = new Set([...server.declaredTools, ...(wk?.declaredTools ?? [])]);
   const observed = wk?.observedTools ?? [];
   const shadowTools = observed.filter((tool) => !declared.has(tool));
+  const matchLabel =
+    wk?.matchedBy === "explicit_handle"
+      ? "explicit wellknownHandle"
+      : wk?.matchedBy === "exact_name"
+        ? "exact name match"
+        : wk?.matchedBy === "high_score"
+          ? "registry score ≥ 0.88"
+          : null;
   const launch = server.url ?? [server.command, ...server.args].filter(Boolean).join(" ");
 
   return (
@@ -110,7 +122,7 @@ export function EvidenceInspector({
 
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="eyebrow">Wellknown ground truth</p>
+            <p className="eyebrow">Declared vs Observed (Wellknown)</p>
             {wk ? (
               <div className="flex items-center gap-1.5">
                 <Pill tone={wk.status === "live" ? "safe" : "neutral"}>{wk.status}</Pill>
@@ -118,6 +130,8 @@ export function EvidenceInspector({
                   {wk.claimVerified ? "verified" : "unverified"}
                 </Pill>
               </div>
+            ) : weak ? (
+              <Pill tone="gate">weak match · ignored</Pill>
             ) : (
               <Pill>not enriched</Pill>
             )}
@@ -125,12 +139,21 @@ export function EvidenceInspector({
           {wk ? (
             <>
               <p className="font-mono text-[11px] text-ink-muted">
-                @{wk.handle} · <span className="text-emerald-400">{wk.dataSource}</span>
+                <a
+                  href={`https://wellknown.network/agents/${encodeURIComponent(wk.handle)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-emerald-300 underline decoration-dotted underline-offset-2 hover:text-emerald-200"
+                >
+                  @{wk.handle} ↗
+                </a>{" "}
+                · <span className="text-emerald-400">{wk.dataSource}</span>
+                {matchLabel && <span className="text-ink-faint"> · matched by {matchLabel}</span>}
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 <div>
-                  <p className="mb-1 font-mono text-[10.5px] text-ink-faint">DECLARED (mcp.json)</p>
-                  <ToolList tools={server.declaredTools} empty="No tools declared." />
+                  <p className="mb-1 font-mono text-[10.5px] text-ink-faint">{declaredLabel}</p>
+                  <ToolList tools={wkDeclared} empty="No tools declared." />
                 </div>
                 <div>
                   <p className="mb-1 font-mono text-[10.5px] text-ink-faint">OBSERVED (Wellknown)</p>
@@ -148,6 +171,30 @@ export function EvidenceInspector({
                   <ToolList tools={wk.capabilities} empty="" />
                 </div>
               )}
+            </>
+          ) : weak ? (
+            <>
+              <div className="rounded border border-gate/30 bg-gate/5 px-2 py-1.5">
+                <p className="font-mono text-[11px] text-amber-200">
+                  Closest registry hit:{" "}
+                  <a
+                    href={`https://wellknown.network/agents/${encodeURIComponent(weak.handle)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline decoration-dotted underline-offset-2 hover:text-amber-100"
+                  >
+                    @{weak.handle} ↗
+                  </a>{" "}
+                  · {weak.status} · score {weak.score.toFixed(2)}
+                </p>
+                <p className="mt-1 text-[11.5px] leading-snug text-ink-muted">
+                  Weak match ({weak.reason}). Shown for information only — it did <strong>not</strong> contribute any taint
+                  roles or attack paths. Add an explicit <code className="font-mono text-ink">wellknownHandle</code> to
+                  bind this server to a registry record.
+                </p>
+              </div>
+              <p className="mb-1 font-mono text-[10.5px] text-ink-faint">DECLARED (mcp.json)</p>
+              <ToolList tools={server.declaredTools} empty="No tools declared." />
             </>
           ) : (
             <>

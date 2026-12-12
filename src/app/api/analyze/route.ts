@@ -11,9 +11,10 @@ import { analyzeMcpStack } from "@/lib/engine/graph";
 import { parseMcpStackConfig, StackParseError } from "@/lib/engine/parser";
 import { buildHumanOversightPolicy } from "@/lib/engine/policy";
 import { buildTrustReceipt } from "@/lib/engine/receipt";
-import type { WellknownEnrichment } from "@/lib/engine/types";
+import type { WellknownCandidateMatch, WellknownEnrichment } from "@/lib/engine/types";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const AnalyzeRouteRequestSchema = z.object({
   stackId: z.string().trim().min(1).max(80).optional(),
@@ -51,13 +52,17 @@ export async function POST(request: Request) {
 
   try {
     const parsedStack = parseMcpStackConfig(rawConfig);
-    const wellknownByServerId = enrichWithWellknown
+    const { enrichments, candidateMatches } = enrichWithWellknown
       ? await enrichServersWithWellknown(parsedStack.servers)
-      : new Map<string, WellknownEnrichment>();
+      : {
+          enrichments: new Map<string, WellknownEnrichment>(),
+          candidateMatches: new Map<string, WellknownCandidateMatch>(),
+        };
 
     const analysis = analyzeMcpStack(rawConfig, {
       stackId,
-      wellknownByServerId,
+      wellknownByServerId: enrichments,
+      wellknownCandidateByServerId: candidateMatches,
     });
     const policy = buildHumanOversightPolicy(analysis);
     const trustReceipt = buildTrustReceipt(analysis, policy);

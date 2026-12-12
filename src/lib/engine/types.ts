@@ -29,7 +29,25 @@ export interface WellknownEnrichment {
   primaryEndpointUrl: string | null;
   capabilities: string[];
   observedTools: string[];
+  /** Tools the publisher declared in the Wellknown record (`declared.tools`). */
+  declaredTools?: string[];
+  /** Why this record was trusted to contribute taint roles. */
+  matchedBy?: "explicit_handle" | "exact_name" | "high_score";
   dataSource: "wellknown_live" | "local_catalog_fallback";
+}
+
+/**
+ * A weak Wellknown search hit kept for information only: it never contributes taint roles,
+ * because attributing a different server's capabilities would fabricate attack paths.
+ */
+export interface WellknownCandidateMatch {
+  handle: string;
+  name: string;
+  status: string;
+  score: number;
+  protocols: string[];
+  reason: string;
+  dataSource: "wellknown_live";
 }
 
 export interface ParsedServerConfig {
@@ -51,6 +69,8 @@ export interface ClassifiedServer extends ParsedServerConfig {
   evidence: RoleEvidence[];
   riskWeight: number;
   wellknown?: WellknownEnrichment;
+  /** Informational weak match; did not influence roles. */
+  wellknownCandidate?: WellknownCandidateMatch;
 }
 
 export interface AttackPath {

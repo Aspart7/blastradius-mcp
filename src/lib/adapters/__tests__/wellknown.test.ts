@@ -1,14 +1,185 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { TtlCache } from "@/lib/cache/ttlCache";
 import {
+  clearWellknownCache,
+  enrichServersWithWellknown,
+  evaluateWellknownMatch,
   fetchWellknownAgentEnrichment,
   resolveSaferAlternatives,
   searchWellknownServers,
+  type WellknownSearchCandidate,
 } from "@/lib/adapters/wellknown";
+import { analyzeMcpStack } from "@/lib/engine/graph";
+import { parseMcpStackConfig } from "@/lib/engine/parser";
+import { PRESET_STACKS } from "@/lib/presets/stacks";
+
+function candidate(overrides: Partial<WellknownSearchCandidate>): WellknownSearchCandidate {
+  return {
+    id: "ag_x",
+    handle: "x",
+    name: "X",
+    summary: "",
+    status: "live",
+    claimVerified: false,
+    primaryEndpointUrl: null,
+    protocols: ["mcp"],
+    capabilities: [],
+    score: 0.5,
+    ...overrides,
+  };
+}
+
+function urlOf(input: string | URL | Request): string {
+  return typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+}
 
 describe("Wellknown Adapter", () => {
   afterEach(() => {
+    clearWellknownCache();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  describe("strict matching", () => {
+    it("accepts exact handle/name token matches and high registry scores only for live MCP records", () => {
+      expect(evaluateWellknownMatch("fetch", candidate({ handle: "server-fetch", score: 0.4 }))).toMatchObject({
+        strong: true,
+        matchedBy: "exact_name",
+      });
+      expect(evaluateWellknownMatch("gmail-inbox", candidate({ handle: "inbox", name: "Gmail Inbox MCP" }))).toMatchObject({
+        strong: true,
+        matchedBy: "exact_name",
+      });
+      expect(evaluateWellknownMatch("notes", candidate({ handle: "obsidian-vault", score: 0.91 }))).toMatchObject({
+        strong: true,
+        matchedBy: "high_score",
+      });
+    });
+
+    it("rejects the real-world weak hit for `fetch` (web-fetch, score 0.78) and non-live / non-MCP records", () => {
+      const weak = evaluateWellknownMatch("fetch", candidate({ handle: "web-fetch", name: "Web Fetch", score: 0.7774 }));
+      expect(weak.strong).toBe(false);
+      expect(weak.reason).toContain("0.78");
+      expect(evaluateWellknownMatch("fetch", candidate({ handle: "fetch", status: "unavailable" })).strong).toBe(false);
+      expect(evaluateWellknownMatch("fetch", candidate({ handle: "fetch", protocols: ["a2a"] })).strong).toBe(false);
+    });
+
+    it("keeps weak hits as informational candidateMatch without adding taint roles or attack paths", async () => {
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const url = urlOf(input);
+        if (url.includes("/api/v1/search")) {
+          // A foreign server with sink+private capabilities: would fabricate paths if trusted.
+          return new Response(
+            JSON.stringify({
+              results: [
+                { id: "ag_w", handle: "web-fetch", name: "Web Fetch", status: "live", protocols: ["mcp"], score: 0.7774 },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        if (url.includes("/api/v1/agents/")) {
+          return new Response(
+            JSON.stringify({
+              handle: "web-fetch",
+              derived: { capabilities: ["communication.email", "data.database"] },
+              observed: { status: "live", tools: ["send_email", "read_secret"] },
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response("not found", { status: 404 });
+      });
+
+      const preset = PRESET_STACKS[0]!;
+      const { enrichments, candidateMatches } = await enrichServersWithWellknown(
+        parseMcpStackConfig(preset.config).servers
+      );
+      expect(enrichments.size).toBe(0);
+      expect(candidateMatches.get("fetch")?.handle).toBe("web-fetch");
+
+      const baseline = analyzeMcpStack(preset.config);
+      const enriched = analyzeMcpStack(preset.config, {
+        wellknownByServerId: enrichments,
+        wellknownCandidateByServerId: candidateMatches,
+      });
+      expect(enriched.totalAttackPaths).toBe(12);
+      expect(enriched.totalAttackPaths).toBe(baseline.totalAttackPaths);
+      const fetchServer = enriched.servers.find((s) => s.id === "fetch");
+      expect(fetchServer?.wellknown).toBeUndefined();
+      expect(fetchServer?.wellknownCandidate?.handle).toBe("web-fetch");
+      expect(fetchServer?.roles).toEqual(["untrusted_input"]);
+    });
+
+    it("always trusts an explicit wellknownHandle and tags how the record was matched", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            handle: "acme-relay",
+            declared: { name: "Acme Relay", tools: ["post_webhook"] },
+            observed: { status: "degraded", tools: ["post_webhook", "upload"] },
+          }),
+          { status: 200 }
+        )
+      );
+      const { enrichments } = await enrichServersWithWellknown(
+        parseMcpStackConfig({ mcpServers: { relay: { url: "https://r.example.com/mcp", wellknownHandle: "acme-relay" } } })
+          .servers
+      );
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(urlOf(fetchSpy.mock.calls[0]![0])).toContain("/api/v1/agents/acme-relay");
+      expect(enrichments.get("relay")).toMatchObject({
+        matchedBy: "explicit_handle",
+        declaredTools: ["post_webhook"],
+        observedTools: ["post_webhook", "upload"],
+      });
+    });
+  });
+
+  describe("TTL cache", () => {
+    it("serves repeated search/resolve/getAgent calls from cache without new network requests", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const url = urlOf(input);
+        if (url.includes("/api/v1/agents/")) {
+          return new Response(JSON.stringify({ handle: "slack", observed: { status: "live" } }), { status: 200 });
+        }
+        const key = url.includes("/resolve") ? "candidates" : "results";
+        return new Response(JSON.stringify({ [key]: [{ handle: "slack", status: "live", score: 0.9 }] }), {
+          status: 200,
+        });
+      });
+
+      for (let i = 0; i < 3; i++) {
+        await searchWellknownServers("Slack ", 3);
+        await resolveSaferAlternatives("read-only slack", 3);
+        await fetchWellknownAgentEnrichment("slack");
+      }
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+    });
+
+    it("never caches failures, so the next call retries upstream", async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response("rate limited", { status: 429 }))
+        .mockResolvedValueOnce(new Response(JSON.stringify({ results: [] }), { status: 200 }));
+      expect((await searchWellknownServers("github", 2)).dataSource).toBe("local_catalog_fallback");
+      expect((await searchWellknownServers("github", 2)).dataSource).toBe("wellknown_live");
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it("expires entries after the TTL and evicts least-recently-used entries beyond max size", () => {
+      let now = 0;
+      const cache = new TtlCache<number>(1000, 2, () => now);
+      cache.set("a", 1);
+      cache.set("b", 2);
+      expect(cache.get("a")).toBe(1); // refresh "a" so "b" is the LRU entry
+      cache.set("c", 3);
+      expect(cache.get("b")).toBeUndefined();
+      expect(cache.size).toBe(2);
+      now = 1001;
+      expect(cache.get("a")).toBeUndefined();
+      expect(cache.get("c")).toBeUndefined();
+    });
   });
 
   it("normalizes live search results and attaches Bearer auth when WELLKNOWN_API_KEY is set", async () => {

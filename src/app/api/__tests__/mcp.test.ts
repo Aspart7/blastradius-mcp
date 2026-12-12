@@ -3,6 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { DELETE as mcpDelete, GET as mcpGet, POST as mcpPost } from "@/app/api/mcp/route";
+import { clearWellknownCache } from "@/lib/adapters/wellknown";
 import { MCP_TOOL_NAMES } from "@/lib/mcp/server";
 import { PRESET_STACKS } from "@/lib/presets/stacks";
 
@@ -57,7 +58,10 @@ function mockWellknownFetch(): void {
     if (url.includes("/api/v1/search")) {
       return new Response(
         JSON.stringify({
-          results: [{ id: "ag_1", handle: "server-fetch", name: "Fetch MCP", status: "live", score: 0.9 }],
+          // Strict matching requires a live record that declares the mcp protocol.
+          results: [
+            { id: "ag_1", handle: "server-fetch", name: "Fetch MCP", status: "live", protocols: ["mcp"], score: 0.9 },
+          ],
         }),
         { status: 200 }
       );
@@ -110,6 +114,7 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
   afterEach(async () => {
     await client?.close();
     client = null;
+    clearWellknownCache();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });

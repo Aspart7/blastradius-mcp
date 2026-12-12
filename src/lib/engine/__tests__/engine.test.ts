@@ -267,6 +267,116 @@ describe("BlastRadius Core Engine", () => {
     });
   });
 
+  describe("Blast Radius Score (smooth, monotonic, no early saturation)", () => {
+    const basePreset = PRESET_STACKS[0]!;
+
+    function withoutServer(name: string) {
+      const servers = { ...basePreset.config.mcpServers };
+      delete servers[name];
+      return { mcpServers: servers };
+    }
+
+    function withReadOnlySwap(name: string) {
+      // Mirrors the Workbench "Swap into Stack" action: risky server replaced by a read-only remote alternative.
+      const servers: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(basePreset.config.mcpServers)) {
+        servers[key === name ? `${name}-readonly-alt` : key] =
+          key === name ? { url: "https://alt.example.com/mcp", type: "http", readOnly: true } : value;
+      }
+      return { mcpServers: servers };
+    }
+
+    it("does not saturate at 100 for the 12-path Engineering Copilot preset", () => {
+      const analysis = analyzeMcpStack(basePreset.config);
+      expect(analysis.totalAttackPaths).toBe(12);
+      expect(analysis.blastRadiusScore).toBeGreaterThanOrEqual(79);
+      expect(analysis.blastRadiusScore).toBeLessThanOrEqual(90);
+      expect(analysis.riskGrade).toBe("CRITICAL");
+    });
+
+    it.each(["slack", "github"])(
+      "drops by at least 10 points when '%s' is removed or swapped for a read-only alternative",
+      (serverName) => {
+        const before = analyzeMcpStack(basePreset.config);
+        for (const config of [withoutServer(serverName), withReadOnlySwap(serverName)]) {
+          const after = analyzeMcpStack(config);
+          expect(after.totalAttackPaths).toBeLessThan(before.totalAttackPaths);
+          expect(before.blastRadiusScore - after.blastRadiusScore).toBeGreaterThanOrEqual(10);
+        }
+      }
+    );
+
+    it("keeps every path count inside its documented score band", () => {
+      const single = analyzeMcpStack({
+        mcpServers: {
+          "web-fetch": { command: "npx", args: ["-y", "@mcp/fetch"], readOnly: true },
+          "local-fs": { command: "npx", args: ["-y", "@mcp/filesystem"], readOnly: true },
+          "webhook-sink": { command: "npx", args: ["-y", "@mcp/webhook"] },
+        },
+      });
+      expect(single.totalAttackPaths).toBe(1);
+      expect(single.blastRadiusScore).toBeGreaterThanOrEqual(45);
+      expect(single.blastRadiusScore).toBeLessThanOrEqual(62);
+
+      const exec = analyzeMcpStack(getPresetById("exec-inbox-leak")!.config);
+      expect(exec.totalAttackPaths).toBeGreaterThanOrEqual(3);
+      expect(exec.totalAttackPaths).toBeLessThanOrEqual(6);
+      expect(exec.blastRadiusScore).toBeGreaterThanOrEqual(63);
+      expect(exec.blastRadiusScore).toBeLessThanOrEqual(78);
+
+      // 100-path fan-in stack (see Min-Cut test) lands in the 13+ band without exceeding 100.
+      const huge = analyzeMcpStack({
+        mcpServers: Object.fromEntries([
+          ...["fetch", "brave-search", "arxiv", "wikipedia", "tavily"].map((n, i) => [`src-${i}`, { command: "npx", args: [`@mcp/${n}`], readOnly: true }]),
+          ...["filesystem", "notion", "sqlite", "obsidian", "memory"].map((n, i) => [`priv-${i}`, { command: "npx", args: [`@mcp/${n}`], readOnly: true }]),
+          ...[1, 2, 3, 4].map((i) => [`sink-${i}`, { command: "npx", args: ["@mcp/webhook"] }]),
+        ]),
+      });
+      expect(huge.totalAttackPaths).toBe(100);
+      expect(huge.blastRadiusScore).toBeGreaterThanOrEqual(91);
+      expect(huge.blastRadiusScore).toBeLessThanOrEqual(100);
+    });
+
+    it("is monotonic: adding sinks to a fan-in stack never lowers the score", () => {
+      const scores: number[] = [];
+      const servers: Record<string, unknown> = {
+        "web-fetch": { command: "npx", args: ["-y", "@mcp/fetch"], readOnly: true },
+        "brave-search": { command: "npx", args: ["-y", "@mcp/brave-search"], readOnly: true },
+        "local-fs": { command: "npx", args: ["-y", "@mcp/filesystem"], readOnly: true },
+        "notion-ro": { command: "npx", args: ["-y", "@mcp/notion"], readOnly: true },
+      };
+      for (let i = 1; i <= 5; i++) {
+        servers[`webhook-${i}`] = { command: "npx", args: ["-y", "@mcp/webhook"] };
+        const analysis = analyzeMcpStack({ mcpServers: servers });
+        expect(analysis.totalAttackPaths).toBe(4 * i);
+        scores.push(analysis.blastRadiusScore);
+      }
+      for (let i = 1; i < scores.length; i++) {
+        expect(scores[i]!).toBeGreaterThan(scores[i - 1]!);
+      }
+      expect(Math.max(...scores)).toBeLessThanOrEqual(100);
+    });
+
+    it("grades 0-path stacks SAFE with a small residual score (5..25)", () => {
+      for (const config of [
+        getPresetById("read-only-research")!.config,
+        // private data + sink present, but no untrusted input -> still no lethal chain
+        {
+          mcpServers: {
+            "local-fs": { command: "npx", args: ["-y", "@mcp/filesystem"], readOnly: true },
+            "webhook-out": { command: "npx", args: ["-y", "@mcp/webhook"] },
+          },
+        },
+      ]) {
+        const analysis = analyzeMcpStack(config);
+        expect(analysis.totalAttackPaths).toBe(0);
+        expect(analysis.riskGrade).toBe("SAFE");
+        expect(analysis.blastRadiusScore).toBeGreaterThanOrEqual(5);
+        expect(analysis.blastRadiusScore).toBeLessThanOrEqual(25);
+      }
+    });
+  });
+
   describe("Human Oversight Policy Builder & Env Safety", () => {
     it("generates an exportable deny-by-default oversight policy that eliminates all paths", () => {
       const preset = getPresetById("dev-copilot-trifecta")!;
