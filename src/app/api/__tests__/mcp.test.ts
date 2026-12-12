@@ -264,7 +264,15 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
       minCut: { checkpoints: Array<{ serverId: string }> };
       policy: { rules: unknown[]; totalLethalPathsAfter: number };
       trustReceipt: { algorithm: string; receiptHash: string; pathsBlocked: number };
+      claudeCodePermissions: {
+        path: string;
+        settings: { permissions: { ask: string[] } };
+        coverage: { lethalPaths: number; pathsCovered: number };
+      };
     };
+    expect(data.claudeCodePermissions.path).toBe(".claude/settings.json");
+    expect(data.claudeCodePermissions.settings.permissions.ask).toContain("mcp__slack__slack_post_message");
+    expect(data.claudeCodePermissions.coverage.pathsCovered).toBe(data.totalAttackPaths);
     expect(data.stackId).toBe("raw-json-stack");
     expect(data.policy.rules.length).toBe(data.minCut.checkpoints.length);
     expect(data.policy.totalLethalPathsAfter).toBe(0);

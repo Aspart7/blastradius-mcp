@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck · Lint · Test · Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Runs the real loopback exfil harness tests under both node and python3.
+      - run: npm run check
+      - run: npm run build
+
+  mcp-gate-dogfood:
+    name: BlastRadius gate on example stacks (live deployment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BLASTRADIUS_URL: https://blastradius-beta.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Score example MCP stacks via the hosted /api/analyze (env values redacted first)
+        run: |
+          set -euo pipefail
+          score() {
+            jq '(.mcpServers // {}) | map_values(if has("env") then .env |= map_values("<redacted>") else . end) | {mcpServers: .}' "$1" > redacted.json
+            jq -n --slurpfile cfg redacted.json --arg sid "ci-$(basename "$1" .mcp.json)" \
+              '{stackId: $sid, rawConfig: $cfg[0], enrichWithWellknown: false, includeNarrative: false, includeAlternatives: false}' > body.json
+            curl -sS --fail-with-body --max-time 60 -X POST "$BLASTRADIUS_URL/api/analyze" \
+              -H 'Content-Type: application/json' --data @body.json > "$2"
+          }
+          score examples/safe-research.mcp.json safe.json
+          score examples/dev-copilot.mcp.json risky.json
+          {
+            echo "## BlastRadius dogfood"
+            echo "| Stack | Score | Grade | Lethal paths | Min-Cut gates |"
+            echo "|---|---|---|---|---|"
+            for f in safe risky; do
+              jq -r --arg f "$f" '"| \($f) | \(.analysis.blastRadiusScore)/100 | \(.analysis.riskGrade) | \(.analysis.totalAttackPaths) | \([.analysis.minCut.checkpoints[].serverName] | join(", ")) |"' "$f.json"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          # The read-only stack must stay SAFE (no false alarms) and the trifecta stack must be caught.
+          test "$(jq -r '.analysis.riskGrade' safe.json)" = "SAFE"
+          test "$(jq '.analysis.totalAttackPaths' risky.json)" -gt 0
+          test "$(jq '.analysis.minCut.coveragePct' risky.json)" -eq 100

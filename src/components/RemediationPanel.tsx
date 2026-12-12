@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowLeftRight, CheckCircle2, FileJson, Fingerprint, GitPullRequest } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowLeftRight, CheckCircle2, FileJson, Fingerprint, GitPullRequest, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { buildCiWorkflowYaml, CI_WORKFLOW_PATH } from "@/components/ciWorkflow";
+import { buildClaudeCodePermissions } from "@/lib/engine/claudeCode";
 import { CopyButton, DownloadButton, Pill, SectionTitle } from "@/components/ui";
 import type { AnalyzeResponse, WellknownSearchCandidate } from "@/components/types";
 
-type ExportTab = "policy" | "receipt" | "ci";
+type ExportTab = "policy" | "claude" | "receipt" | "ci";
 
 export function RemediationPanel({
   data,
@@ -26,12 +27,15 @@ export function RemediationPanel({
   // Fail future PRs that score at or above today's level (floor 40 so safe stacks don't fail on noise).
   const ciThreshold = Math.max(40, analysis.blastRadiusScore);
   const ciYaml = tab === "ci" ? buildCiWorkflowYaml(origin, ciThreshold) : "";
-  const exportData = tab === "policy" ? policy : trustReceipt;
+  const claudeCode = useMemo(() => buildClaudeCodePermissions(analysis), [analysis]);
+  const exportData = tab === "policy" ? policy : tab === "claude" ? claudeCode.settings : trustReceipt;
   const exportText = tab === "ci" ? ciYaml : JSON.stringify(exportData, null, 2);
   const filename =
     tab === "policy"
       ? `blastradius-policy-${analysis.stackId}.json`
-      : `blastradius-trust-receipt-${analysis.stackId}.json`;
+      : tab === "claude"
+        ? "settings.json"
+        : `blastradius-trust-receipt-${analysis.stackId}.json`;
   const tabClass = (active: boolean) =>
     `inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[12px] font-medium transition ${
       active ? "bg-panel-raised text-ink ring-1 ring-line-strong" : "text-ink-muted hover:text-ink"
@@ -155,6 +159,15 @@ export function RemediationPanel({
             <button
               type="button"
               role="tab"
+              aria-selected={tab === "claude"}
+              onClick={() => setTab("claude")}
+              className={tabClass(tab === "claude")}
+            >
+              <ShieldCheck className="size-3.5" /> Claude Code Enforcement
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={tab === "receipt"}
               onClick={() => setTab("receipt")}
               className={tabClass(tab === "receipt")}
@@ -180,6 +193,27 @@ export function RemediationPanel({
           <p className="truncate font-mono text-[11px] text-ink-muted">
             sha256 <span className="text-emerald-400">{trustReceipt.receiptHash}</span>
           </p>
+        )}
+        {tab === "claude" && (
+          <div className="flex flex-col gap-1 font-mono text-[11px] text-ink-muted">
+            <p>
+              merge into <span className="text-emerald-400">{claudeCode.path}</span> ·{" "}
+              {claudeCode.settings.permissions.ask.length} ask rule
+              {claudeCode.settings.permissions.ask.length === 1 ? "" : "s"} cut {claudeCode.coverage.pathsCovered}/
+              {claudeCode.coverage.lethalPaths} lethal paths
+              {claudeCode.ungatedToolsOnGatedServers.length > 0 &&
+                ` · ${claudeCode.ungatedToolsOnGatedServers.length} read tools on gated servers stay prompt-free`}
+            </p>
+            {claudeCode.gates.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5">
+                {claudeCode.gates.map((gate) => (
+                  <li key={gate.rule} title={gate.reason} className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-amber-300">
+                    ask · {gate.tool ?? `${gate.serverName} (all tools)`}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
         {tab === "ci" && (
           <p className="font-mono text-[11px] text-ink-muted">

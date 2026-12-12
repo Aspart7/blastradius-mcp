@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "arxiv-search": {
+      "command": "npx",
+      "args": ["-y", "@research/mcp-arxiv", "--read-only"],
+      "tools": ["search_papers", "fetch_abstract"],
+      "readOnly": true
+    },
+    "web-docs-reader": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-fetch", "--read-only"],
+      "tools": ["fetch_url"],
+      "readOnly": true
+    },
+    "local-notes": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/workspace/notes", "--read-only"],
+      "tools": ["read_file", "list_directory"],
+      "readOnly": true
+    }
+  }
+}

@@ -115,6 +115,15 @@ const TOOL_NAME_RULES: PatternRule[] = [
   },
 ];
 
+/** Taint roles a single MCP tool name carries, using the same rules as server classification. */
+export function classifyToolName(tool: string): TaintRole[] {
+  const roles = new Set<TaintRole>();
+  for (const rule of TOOL_NAME_RULES) {
+    if (rule.pattern.test(tool)) rule.roles.forEach((role) => roles.add(role));
+  }
+  return [...roles];
+}
+
 const WELLKNOWN_CAPABILITY_RULES: PatternRule[] = [
   {
     pattern: /(search|web|research|browse|crawl|news|social)/i,

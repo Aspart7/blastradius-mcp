@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { classifyToolName } from "@/lib/engine/classifier";
+import { buildClaudeCodePermissions, claudeCodeName } from "@/lib/engine/claudeCode";
+import { analyzeMcpStack } from "@/lib/engine/graph";
+import { getPresetById, PRESET_STACKS } from "@/lib/presets/stacks";
+import type { BlastRadiusAnalysis, TaintRole } from "@/lib/engine/types";
+
+function rolesOnPath(path: BlastRadiusAnalysis["attackPaths"][number], serverId: string): TaintRole[] {
+  const roles: TaintRole[] = [];
+  if (path.sinkServerId === serverId) roles.push("exfiltration_sink");
+  if (path.privateServerId === serverId) roles.push("private_data");
+  if (path.sourceServerId === serverId) roles.push("untrusted_input");
+  return roles;
+}
+
+/** A path is cut when some server on it has every tool for the role it plays there behind `ask`. */
+function isPathCut(analysis: BlastRadiusAnalysis, ask: Set<string>, path: BlastRadiusAnalysis["attackPaths"][number]) {
+  return path.involvedServerIds.some((serverId) => {
+    const server = analysis.servers.find((s) => s.id === serverId)!;
+    const name = claudeCodeName(server.name);
+    if (ask.has(`mcp__${name}__*`)) return true;
+    return rolesOnPath(path, serverId).some((role) => {
+      const tools = server.declaredTools.filter((tool) => classifyToolName(tool).includes(role));
+      return tools.length > 0 && tools.every((tool) => ask.has(`mcp__${name}__${claudeCodeName(tool)}`));
+    });
+  });
+}
+
+describe("Claude Code permission export", () => {
+  it.each(PRESET_STACKS.map((p) => [p.id, p] as const))("cuts every lethal path of %s", (_id, preset) => {
+    const analysis = analyzeMcpStack(preset.config);
+    const exported = buildClaudeCodePermissions(analysis);
+    const ask = new Set(exported.settings.permissions.ask);
+    for (const path of analysis.attackPaths) {
+      expect(isPathCut(analysis, ask, path), path.title).toBe(true);
+    }
+    expect(exported.coverage.pathsCovered).toBe(analysis.totalAttackPaths);
+  });
+
+  it("gates only the outbound tools of the Engineering Copilot hubs and keeps reads frictionless", () => {
+    const analysis = analyzeMcpStack(getPresetById("dev-copilot-trifecta")!.config);
+    const exported = buildClaudeCodePermissions(analysis);
+
+    expect(exported.settings.permissions.ask).toEqual(
+      expect.arrayContaining(["mcp__github__create_issue_comment", "mcp__github__create_pull_request", "mcp__slack__slack_post_message"])
+    );
+    expect(exported.settings.permissions.ask).not.toContain("mcp__github__get_issue");
+    expect(exported.settings.permissions.ask).not.toContain("mcp__github__read_file");
+    expect(exported.ungatedToolsOnGatedServers).toEqual(
+      expect.arrayContaining(["mcp__github__get_issue", "mcp__github__read_file", "mcp__slack__slack_list_channels"])
+    );
+    expect(exported.gates.every((g) => g.gatedRole === "exfiltration_sink")).toBe(true);
+  });
+
+  it("returns an empty ask list for a SAFE stack", () => {
+    const exported = buildClaudeCodePermissions(analyzeMcpStack(getPresetById("read-only-research")!.config));
+    expect(exported.settings.permissions.ask).toEqual([]);
+    expect(exported.coverage.lethalPaths).toBe(0);
+  });
+
+  it("gates a whole server when its role is not traceable to a declared tool, and sanitizes names", () => {
+    const analysis = analyzeMcpStack({
+      mcpServers: {
+        "web fetch": { command: "npx", args: ["-y", "@modelcontextprotocol/server-fetch"] },
+        "private.notes": { command: "npx", args: ["-y", "@modelcontextprotocol/server-filesystem", "/notes"] },
+        "slack bot": { command: "npx", args: ["-y", "@modelcontextprotocol/server-slack"] },
+      },
+    });
+    expect(analysis.totalAttackPaths).toBeGreaterThan(0);
+    const exported = buildClaudeCodePermissions(analysis);
+    const ask = exported.settings.permissions.ask;
+    expect(ask.length).toBeGreaterThan(0);
+    expect(ask.every((rule) => /^mcp__[A-Za-z0-9_-]+__\*$/.test(rule))).toBe(true);
+    for (const path of analysis.attackPaths) expect(isPathCut(analysis, new Set(ask), path)).toBe(true);
+  });
+});

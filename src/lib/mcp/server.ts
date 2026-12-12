@@ -6,6 +6,7 @@ import { enrichServersWithWellknown, resolveSaferAlternatives } from "@/lib/adap
 import { getPublicCapabilities } from "@/lib/config/env";
 import { analyzeMcpStack } from "@/lib/engine/graph";
 import { MAX_CONFIG_BYTES, parseMcpStackConfig, StackParseError } from "@/lib/engine/parser";
+import { buildClaudeCodePermissions } from "@/lib/engine/claudeCode";
 import { buildHumanOversightPolicy } from "@/lib/engine/policy";
 import { buildTrustReceipt } from "@/lib/engine/receipt";
 import type { RawStackInput, WellknownCandidateMatch, WellknownEnrichment } from "@/lib/engine/types";
@@ -173,7 +174,7 @@ export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions 
     {
       title: "Compute Min-Cut Human Oversight Policy",
       description:
-        "Compute the exact minimum set of human-approval checkpoints that severs 100% of Lethal Trifecta paths, and return an exportable consent policy plus a SHA-256 Trust Receipt. Deterministic; makes no network calls.",
+        "Compute the exact minimum set of human-approval checkpoints that severs 100% of Lethal Trifecta paths, and return an exportable consent policy, a SHA-256 Trust Receipt, and ready-to-merge Claude Code `.claude/settings.json` permissions.ask rules that enforce the gates. Deterministic; makes no network calls.",
       inputSchema: stackInputShape,
       annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
     },
@@ -191,6 +192,7 @@ export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions 
           minCut: analysis.minCut,
           policy,
           trustReceipt,
+          claudeCodePermissions: buildClaudeCodePermissions(analysis),
         };
       })
   );
