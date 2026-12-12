@@ -402,7 +402,7 @@ describe("BlastRadius Core Engine", () => {
       const capsLow = getPublicCapabilities();
       expect(capsLow.wellknown.baseUrl).toBe("https://wellknown.network");
       expect(capsLow.sandcovery.ttlSeconds).toBe(60);
-      expect(capsLow.gemini.model).toBe("gemini-2.5-flash");
+      expect(capsLow.gemini.model).toBe("gemini-3.5-flash");
 
       vi.stubEnv("SANDCOVERY_TTL_SECONDS", "9999");
       expect(getPublicCapabilities().sandcovery.ttlSeconds).toBe(180);

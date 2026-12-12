@@ -76,7 +76,7 @@ export function getEnv(): RuntimeEnv {
       cleanSecret(process.env.SANDCOVERY_SANDBOX_SLUG) ?? "sandcovery/2x4:cheapest",
     sandcoveryTtlSeconds: parseBoundedInt(process.env.SANDCOVERY_TTL_SECONDS, 120, 60, 180),
     geminiApiKey: cleanSecret(process.env.GEMINI_API_KEY),
-    geminiModel: parseSafeModelName(process.env.GEMINI_MODEL, "gemini-2.5-flash"),
+    geminiModel: parseSafeModelName(process.env.GEMINI_MODEL, "gemini-3.5-flash"),
     publicAppUrl: cleanSecret(process.env.NEXT_PUBLIC_APP_URL) ?? "http://localhost:3000",
   };
 }

@@ -2,57 +2,209 @@
 
 **Compositional Multi-MCP Attack Simulator & Min-Cut Human Oversight Engine**
 
-> Built from scratch for **Agent Stack 48** (`Track 02 — Tools & Toolkits for AI Agents` + Wellknown + Sandcovery + Human+Tech Week Area 04).
+[![CI](https://github.com/Aspart7/blastradius-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Aspart7/blastradius-mcp/actions/workflows/ci.yml)
 
-Individually safe MCP servers can combine into a **Lethal Trifecta** (`Untrusted Input -> Private Data -> External Exfiltration Sink`) inside a single AI agent stack. BlastRadius maps every cross-server exfiltration path, computes the **exact Minimum Cut** of human-approval checkpoints needed to sever 100% of lethal chains without alert fatigue, suggests safer **Wellknown** alternatives, and proves remediation with Before-vs-After canary simulations in ephemeral **Sandcovery** sandboxes.
+| | |
+|---|---|
+| **Live demo (Web Workbench)** | **https://blastradius-beta.vercel.app** |
+| **Hosted remote MCP server** | `https://blastradius-beta.vercel.app/api/mcp` (Streamable HTTP, stateless) |
+| **Health / adapter status** | https://blastradius-beta.vercel.app/api/health |
+
+```bash
+claude mcp add --transport http blastradius https://blastradius-beta.vercel.app/api/mcp
+```
+
+> Built from scratch for **Agent Stack 48**: `Track 02 — Tools & Toolkits for AI Agents`, plus the **Wellknown**, **Sandcovery** and **Human+Tech Week (Area 04: Human+AI Collaboration & Trust)** bounties.
 
 ---
 
-## Quick Start
+## The problem
+
+Single-server MCP scanners ask *"is this server safe?"* The real failure mode is **composition**: a web fetcher, a filesystem server and a Slack bot are each fine alone, but in one agent they form the **Lethal Trifecta**:
+
+```text
+Untrusted Input  ──▶  Private Data  ──▶  External Exfiltration Sink
+(prompt injection)    (secrets, code)     (post, push, webhook)
+```
+
+One injected sentence in a fetched page or GitHub issue can make the agent read `.env` and post it to Slack. Approving *every* tool call doesn't fix it either: people click "Allow" on autopilot after the tenth prompt.
+
+## What BlastRadius does
+
+1. **Ingest** any `mcp.json` / `.mcp.json` / `claude_desktop_config.json` (or a Wellknown handle, or a 1-click preset). Env values are stripped on parse; only key names are kept.
+2. **Enrich** each server from the **Wellknown** registry (`declared` vs `observed` tools, liveness, claim verification) — but only when the registry record is provably the *same* server (same npm package or same endpoint).
+3. **Analyze** every cross-server Lethal Trifecta path and compute the **exact Min-Cut**: the smallest set of human checkpoints that severs 100% of paths.
+4. **Enforce** the cut: export it as Claude Code `permissions.ask` rules, a Human Oversight Policy, a SHA-256 Trust Receipt, or a GitHub Action that fails risky PRs.
+5. **Recommend** safer, live replacements via Wellknown `POST /api/v1/resolve` and re-score the stack after a 1-click swap.
+6. **Prove it** with a Before-vs-After canary exfiltration in an ephemeral **Sandcovery** sandbox: a real HTTP POST leaks the canary before the policy, zero requests reach the collector after, and the sandbox is torn down with proof.
+
+On the built-in *Engineering Copilot* stack: **12 lethal paths → 2 gated servers → 3 `ask` rules**, instead of prompting on all 11 tools. Every read stays frictionless.
+
+## Verified on production
+
+Live smoke test against `https://blastradius-beta.vercel.app` (Dec 12, 2026, 13/13 checks):
+
+| Check | Result |
+|---|---|
+| `GET /` | 200, Workbench renders |
+| `GET /api/health` | Wellknown `authenticated` (120 req/min) · Sandcovery `sandcovery_live` · Gemini `gemini_live` |
+| `POST /api/analyze` (Engineering Copilot) | 12 paths, score 89 `CRITICAL`, Min-Cut gates `github`, `slack`; `fetch` stays `untrusted_input` only (its look-alike registry hit `web-fetch` is kept as an info-only weak match) |
+| Wellknown | live enrichment + `resolve` alternatives (`wellknown_live`); repeat analysis served from TTL cache in ~0.3 s |
+| `POST /api/simulate` | `sandcovery_live`, before **1 HTTP request / 37 B** to the loopback collector, after **0 / 0 B**, `teardownConfirmed: true`, runtime `python3`, exit 0 |
+| `POST /api/mcp` `tools/list` | 4 tools |
+
+## Use it from your agent (remote MCP)
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http blastradius https://blastradius-beta.vercel.app/api/mcp
+```
+
+Then ask: *"Use blastradius to analyze my .mcp.json and give me the Claude Code permissions to enforce the Min-Cut."*
+
+**Cursor / any client with remote HTTP support**
+
+```json
+{ "mcpServers": { "blastradius": { "url": "https://blastradius-beta.vercel.app/api/mcp" } } }
+```
+
+**Claude Desktop (stdio bridge)**
+
+```json
+{ "mcpServers": { "blastradius": { "command": "npx", "args": ["-y", "mcp-remote", "https://blastradius-beta.vercel.app/api/mcp"] } } }
+```
+
+| Tool | What it returns | Network |
+|---|---|---|
+| `analyze_mcp_stack` | Classified servers with evidence, all Lethal Trifecta paths, Blast Radius Score, Min-Cut, weak Wellknown matches | Wellknown |
+| `compute_min_cut_policy` | Exact Min-Cut, Human Oversight Policy, SHA-256 Trust Receipt, **Claude Code `permissions.ask` rules** | none (deterministic) |
+| `simulate_blast_radius` | Before-vs-After canary receipt with sandbox ID, HTTP telemetry and teardown proof | Sandcovery |
+| `find_safer_mcp_alternatives` | Live, lower-blast-radius replacements from Wellknown `resolve` | Wellknown |
+
+## Enforce the Min-Cut in Claude Code
+
+The **Claude Code Enforcement** tab (and `compute_min_cut_policy`) emits rules you merge into `.claude/settings.json`:
+
+```json
+{
+  "permissions": {
+    "ask": [
+      "mcp__github__create_issue_comment",
+      "mcp__github__create_pull_request",
+      "mcp__slack__slack_post_message"
+    ]
+  }
+}
+```
+
+Each lethal path is assigned to a gated server and the role it plays on that path (sink before private data before untrusted input). Only the tools carrying that role get an `ask` rule. If a role can't be traced to a declared tool, the whole server is gated (`mcp__<server>__*`) so the export never under-gates. A property test checks that every path of every preset is cut.
+
+## CI gate
+
+The **CI Gate** tab generates `.github/workflows/blastradius-mcp-gate.yml`. It redacts `env` values with `jq` before upload, scores the PR's MCP config via `/api/analyze`, writes a job summary, and fails at or above your score threshold. This repo dogfoods it in [`ci.yml`](./.github/workflows/ci.yml): [`examples/safe-research.mcp.json`](./examples/safe-research.mcp.json) must stay `SAFE`, and [`examples/dev-copilot.mcp.json`](./examples/dev-copilot.mcp.json) must be caught with 100% Min-Cut coverage.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Clients
+    UI["Web Workbench<br/>(Next.js 15 on Vercel)"]
+    AG["AI agents<br/>Claude Code · Cursor · Desktop"]
+    CI["GitHub Action<br/>MCP gate"]
+  end
+
+  subgraph API["Vercel serverless routes"]
+    AN["/api/analyze"]
+    SI["/api/simulate"]
+    MCP["/api/mcp<br/>Streamable HTTP"]
+    WS["/api/wellknown/search"]
+  end
+
+  subgraph Engine["Deterministic core (src/lib/engine)"]
+    P["Parser<br/>64 KB · 30 servers · env stripped"]
+    C["Taint classifier<br/>evidence per role"]
+    G["Lethal Trifecta paths"]
+    M["Exact Min-Cut<br/>hitting set"]
+    X["Exports: policy · receipt ·<br/>Claude Code ask rules · CI YAML"]
+  end
+
+  subgraph External["Allowlisted origins only"]
+    WK[("Wellknown<br/>search · resolve · agents")]
+    SC[("Sandcovery<br/>ephemeral sandbox")]
+    GM[("Gemini<br/>optional narrative")]
+  end
+
+  UI --> AN & SI & WS
+  AG --> MCP
+  CI --> AN
+  MCP --> Engine
+  AN --> P --> C --> G --> M --> X
+  AN -->|"identity-matched enrichment<br/>7-min TTL cache"| WK
+  AN --> GM
+  SI -->|"rate-limited"| SC
+  SC -->|"canary · loopback collector ·<br/>DELETE in finally"| SI
+```
+
+Full design notes: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+
+## Honest provenance
+
+Every external call reports which mode produced the result, and the UI badges it. A fallback is never shown as a live result.
+
+| Adapter | Live mode | Fallback mode | Fallback happens when | Reason surfaced |
+|---|---|---|---|---|
+| Wellknown | `wellknown_live` | `local_catalog_fallback` | registry unreachable / non-2xx | no candidates are invented; empty list shown |
+| Sandcovery | `sandcovery_live` | `deterministic_fallback` | no key, API error, or rate limit hit | `fallbackReason` (incl. `retryAfterSeconds`); telemetry fields are `null`, runtime `local_state_machine` |
+| Gemini | `gemini_live` | `deterministic_template` | no key, HTTP error, timeout, empty answer | `fallbackReason` (`unset`, `http_<code>`, `timeout`, …) |
+| Wellknown matching | strong match (`explicit_handle`, `package_identity`, `endpoint_identity`) | weak `candidateMatch` (info only) | same name or high score but different package/endpoint | reason names both packages; adds **no** taint roles |
+
+## Abuse protection & security
+
+- **Live sandbox rate limits:** 15 s cooldown per client, 8 live runs per client per hour, 60 per hour globally. Excess runs return an honest `deterministic_fallback` with `retryAfterSeconds` (web route and MCP tool alike).
+- **Input caps:** 64 KB per config, 30 servers max, Zod-validated payloads; attack-path enumeration is bounded and flagged when truncated (exports then gate whole servers).
+- **No SSRF:** server routes call only `wellknown.network`, `www.sandcovery.com` and `generativelanguage.googleapis.com`. User-supplied URLs are never fetched.
+- **Secrets:** env values are dropped at parse time; the CI workflow redacts them before upload; the Gemini key travels in `x-goog-api-key`, never in a URL. Keys live only in Vercel environment variables / `.env.local`.
+- **Sandbox hygiene:** dynamic data is passed as base64 JSON (never shell-interpolated), TTL is clamped to 60–180 s, egress in the harness is refused unless the target is loopback, and `DELETE /sandboxes/{id}` runs in `finally` with `teardownConfirmed` recorded in the receipt.
+- **Serverless limits:** every API route sets `maxDuration = 60`; outbound calls have explicit timeouts.
+
+## How the engine scores risk
+
+- **Roles** come from tool names, server identity, launch args, env key names and identity-matched Wellknown capabilities, each with auditable evidence and confidence.
+- **Blast Radius Score** is monotonic with banded ranges: 0 paths → 5–25 (`SAFE`), 1–2 → 45–62, 3–6 → 63–78, 7–12 → 79–90, 13+ → 91–100. Within a band it moves with how many servers are involved and path severity, so a 1-click Wellknown swap visibly lowers it.
+- **Min-Cut** is an exact minimum hitting set over all paths (greedy fallback only past the search budget), so 100% of paths are cut with the fewest human checkpoints.
+
+## Run locally
 
 ```bash
 npm install
-cp .env.example .env.local
-npm run dev
+cp .env.example .env.local   # all keys optional
+npm run dev                  # http://localhost:3000
 ```
 
-Open `http://localhost:3000`.
-
-> **No API keys yet?** Everything runs cleanly out of the box:
-> - **Core Engine** (parser, Lethal Trifecta graph, exact Min-Cut solver) runs 100% locally.
-> - **Wellknown API** works anonymously (`30 req/min`) and upgrades to `120 req/min` once `WELLKNOWN_API_KEY` is set.
-> - **Sandcovery Simulator** runs in honest `deterministic_fallback` mode until `SANDCOVERY_API_KEY` is added, then switches automatically to `sandcovery_live` ephemeral sandboxes.
-> - **Gemini Narratives** use deterministic templates until `GEMINI_API_KEY` is added.
-
----
-
-## Verification Commands
+Without keys everything still works: the engine is fully local, Wellknown runs anonymously (30 req/min), Sandcovery and Gemini use their labeled fallbacks.
 
 ```bash
-npm run typecheck
-npm run lint
-npm run test
+npm run check   # typecheck + lint + tests
 npm run build
 ```
 
----
-
-## Architecture & Development Guide
-
-- System architecture & algorithms: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)
-- Claude Code engineering playbook: [`CLAUDE.md`](./CLAUDE.md)
-- Environment template: [`.env.example`](./.env.example)
-
----
-
-## Project Structure
+## Project structure
 
 ```text
 src/
-├── app/              # Next.js 15 App Router UI + /api/* endpoints (including /api/mcp)
+├── app/
+│   ├── page.tsx                 # Web Workbench
+│   └── api/                     # analyze · simulate · mcp · wellknown/search · health
+├── components/                  # Attack graph, Evidence Inspector, Simulation, Remediation & exports
 └── lib/
-    ├── config/       # Typed environment reader (no secret leakage)
-    ├── presets/      # 3 realistic 1-click MCP stack presets
-    ├── engine/       # Parser, taint classifier, Lethal Trifecta graph, Min-Cut solver, policy builder
-    └── adapters/     # Wellknown, Sandcovery, and optional Gemini adapters
+    ├── engine/                  # parser, classifier, graph + Min-Cut, policy, receipt, claudeCode export
+    ├── adapters/                # wellknown (TTL cache, identity matching), sandcovery (loopback harness), gemini
+    ├── security/rateLimit.ts    # live sandbox run limiter
+    ├── mcp/server.ts            # 4 MCP tools
+    └── presets/stacks.ts        # 3 realistic 1-click stacks
+examples/                        # sample MCP configs used by the CI dogfood job
+docs/ARCHITECTURE.md
 ```
+
+Engineering playbook for Claude Code: [`CLAUDE.md`](./CLAUDE.md).

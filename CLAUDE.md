@@ -132,7 +132,8 @@ Copy-Item .env.example .env.local
   - Visual Compositional Attack Graph (highlighting Lethal Trifecta chains & Min-Cut checkpoints).
   - Before-vs-After Canary Simulation Receipt (sandbox ID, exit codes, teardown proof, honest mode badge).
   - Exportable Human Oversight Policy JSON + Trust Receipt + MCP Connection Snippet.
-- [ ] **M5 — Production Polish, Vercel Deploy & Submission Assets**
-  - Live Vercel smoke test & error/timeout hardening.
-  - README architecture & MCP setup polish, 16:9 cover, PDF pitch deck, 3:30–4:15 demo video.
-  - Final submission before **Dec 13, 19:30 Astana**.
+- [x] **M5 — Production Polish, Vercel Deploy & Submission Assets**
+  - Live Vercel deploy at `https://blastradius-beta.vercel.app`; live smoke test 13/13 & error/timeout hardening.
+  - README architecture (Mermaid), MCP setup, provenance & abuse-protection docs; Claude Code `permissions.ask` export; GitHub Actions CI.
+  - [ ] Still pending: 16:9 cover, PDF pitch deck, 3:30–4:15 demo video.
+  - [ ] Final submission before **Dec 13, 19:30 Astana**.
