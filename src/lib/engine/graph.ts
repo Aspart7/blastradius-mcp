@@ -12,7 +12,7 @@ import type {
 } from "@/lib/engine/types";
 
 const MAX_EXACT_SOLVER_SERVERS = 20;
-const MAX_REPORTED_PATHS = 60;
+export const MAX_REPORTED_PATHS = 60;
 
 function computePathSeverity(
   source: ClassifiedServer,
@@ -97,7 +97,7 @@ export function enumerateLethalTrifectaPaths(servers: ClassifiedServer[]): Attac
     return a.id.localeCompare(b.id);
   });
 
-  return paths.slice(0, MAX_REPORTED_PATHS);
+  return paths;
 }
 
 /**
@@ -214,118 +214,172 @@ export function computeMinCutCheckpoints(
   let selectedIds: string[] = [];
   let algorithm: MinCutResult["algorithm"] = "exact_hitting_set";
 
-  if (candidateIds.length <= MAX_EXACT_SOLVER_SERVERS) {
-    // Iterative-deepening exact hitting-set search (k = 1..candidateIds.length)
-    // Guarantees minimum cardinality, then minimizes ergonomic cost among ties.
-    const totalEdges = hyperedges.length;
-    let bestSet: string[] | null = null;
-    let bestCost = Number.POSITIVE_INFINITY;
-
-    const coveredCount = new Int32Array(totalEdges);
-
-    const search = (
-      startIdx: number,
-      targetSize: number,
-      current: string[],
-      currentCost: number,
-      uncoveredCount: number
-    ) => {
-      if (uncoveredCount === 0) {
-        if (currentCost < bestCost) {
-          bestCost = currentCost;
-          bestSet = [...current];
-        }
-        return;
-      }
-
-      const slotsLeft = targetSize - current.length;
-      if (slotsLeft <= 0) return;
-      if (currentCost >= bestCost) return;
-
-      // Find the smallest uncovered hyperedge (most-constrained-variable heuristic)
-      let pivotEdgeIdx = -1;
-      let pivotSize = Number.POSITIVE_INFINITY;
-      for (let i = 0; i < totalEdges; i++) {
-        if (coveredCount[i] === 0) {
-          const edge = hyperedges[i];
-          if (edge && edge.length < pivotSize) {
-            pivotSize = edge.length;
-            pivotEdgeIdx = i;
-          }
-        }
-      }
-      if (pivotEdgeIdx === -1) return;
-
-      const pivotEdge = hyperedges[pivotEdgeIdx] ?? [];
-      // Branch only on candidates in the pivot edge (exact hitting set invariant)
-      const branchCandidates = candidateIds.filter(
-        (id, idx) => idx >= startIdx && pivotEdge.includes(id)
-      );
-
-      for (const id of branchCandidates) {
-        const srv = serverMap.get(id);
-        const stepCost = srv ? checkpointErgonomicCost(srv) : 10;
-        const hits = coverageByServer.get(id) ?? [];
-
-        let newlyCovered = 0;
-        for (const edgeIdx of hits) {
-          if (coveredCount[edgeIdx] === 0) newlyCovered += 1;
-          coveredCount[edgeIdx] = (coveredCount[edgeIdx] ?? 0) + 1;
-        }
-
-        current.push(id);
-        search(0, targetSize, current, currentCost + stepCost, uncoveredCount - newlyCovered);
-        current.pop();
-
-        for (const edgeIdx of hits) {
-          coveredCount[edgeIdx] = (coveredCount[edgeIdx] ?? 1) - 1;
-        }
-      }
-    };
-
-    for (let k = 1; k <= candidateIds.length; k++) {
-      bestSet = null;
-      bestCost = Number.POSITIVE_INFINITY;
-      search(0, k, [], 0, totalEdges);
-      if (bestSet !== null) {
-        selectedIds = bestSet;
-        break;
-      }
+  // Forced vertices: any unit hyperedge (single-server trifecta) MUST be included in every valid hitting set.
+  const forcedSet = new Set<string>();
+  for (const edge of hyperedges) {
+    if (edge.length === 1 && edge[0]) {
+      forcedSet.add(edge[0]);
     }
-  } else {
-    algorithm = "greedy_fallback";
-    const uncovered = new Set(hyperedges.map((_, idx) => idx));
-    const chosen = new Set<string>();
+  }
 
-    while (uncovered.size > 0) {
-      let bestId: string | null = null;
-      let bestGain = -1;
+  const remainingHyperedges = hyperedges.filter(
+    (edge) => !edge.some((id) => forcedSet.has(id))
+  );
+
+  if (remainingHyperedges.length === 0) {
+    selectedIds = Array.from(forcedSet);
+  } else {
+    const remainingCandidates = candidateIds.filter(
+      (id) => !forcedSet.has(id) && remainingHyperedges.some((edge) => edge.includes(id))
+    );
+
+    const remCoverageByServer = new Map<string, number[]>();
+    for (const id of remainingCandidates) {
+      remCoverageByServer.set(id, []);
+    }
+    remainingHyperedges.forEach((edge, edgeIdx) => {
+      for (const id of edge) {
+        remCoverageByServer.get(id)?.push(edgeIdx);
+      }
+    });
+
+    if (remainingCandidates.length <= MAX_EXACT_SOLVER_SERVERS) {
+      // Iterative-deepening exact hitting-set search (k = 1..remainingCandidates.length)
+      // Uses pivot-edge branching with candidate exclusion so each subset is explored at most once.
+      const totalEdges = remainingHyperedges.length;
+      const candidateCost = new Map<string, number>(
+        remainingCandidates.map((id) => {
+          const srv = serverMap.get(id);
+          return [id, srv ? checkpointErgonomicCost(srv) : 10];
+        })
+      );
+      const minCandidateCost = Math.min(...Array.from(candidateCost.values()));
+
+      let bestSet: string[] | null = null;
       let bestCost = Number.POSITIVE_INFINITY;
 
-      for (const id of candidateIds) {
-        if (chosen.has(id)) continue;
-        const hits = coverageByServer.get(id) ?? [];
-        let gain = 0;
-        for (const idx of hits) {
-          if (uncovered.has(idx)) gain += 1;
+      const coveredCount = new Int32Array(totalEdges);
+      const excluded = new Set<string>();
+
+      const search = (
+        targetSize: number,
+        current: string[],
+        currentCost: number,
+        uncoveredCount: number
+      ) => {
+        if (uncoveredCount === 0) {
+          if (currentCost < bestCost) {
+            bestCost = currentCost;
+            bestSet = [...current];
+          }
+          return;
         }
-        const srv = serverMap.get(id);
-        const cost = srv ? checkpointErgonomicCost(srv) : 10;
-        if (gain > bestGain || (gain === bestGain && cost < bestCost)) {
-          bestGain = gain;
-          bestCost = cost;
-          bestId = id;
+
+        const slotsLeft = targetSize - current.length;
+        if (slotsLeft <= 0) return;
+        if (currentCost + minCandidateCost >= bestCost) return;
+
+        // Find the uncovered hyperedge with fewest non-excluded candidates (MRV heuristic)
+        let pivotEdgeIdx = -1;
+        let pivotAvailableCount = Number.POSITIVE_INFINITY;
+        for (let i = 0; i < totalEdges; i++) {
+          if (coveredCount[i] === 0) {
+            const edge = remainingHyperedges[i];
+            if (!edge) continue;
+            let available = 0;
+            for (const id of edge) {
+              if (!excluded.has(id)) available += 1;
+            }
+            if (available === 0) return; // Dead end: uncovered edge has no allowed vertices
+            if (available < pivotAvailableCount) {
+              pivotAvailableCount = available;
+              pivotEdgeIdx = i;
+              if (available === 1) break;
+            }
+          }
+        }
+        if (pivotEdgeIdx === -1) return;
+
+        const pivotEdge = remainingHyperedges[pivotEdgeIdx] ?? [];
+        const branchCandidates = remainingCandidates.filter(
+          (id) => !excluded.has(id) && pivotEdge.includes(id)
+        );
+
+        // Exclude previously tried pivot vertices on subsequent sibling branches
+        // so identical hitting sets are never explored in multiple permutations.
+        const newlyExcluded: string[] = [];
+
+        for (const id of branchCandidates) {
+          const stepCost = candidateCost.get(id) ?? 10;
+          const hits = remCoverageByServer.get(id) ?? [];
+
+          let newlyCovered = 0;
+          for (const edgeIdx of hits) {
+            if (coveredCount[edgeIdx] === 0) newlyCovered += 1;
+            coveredCount[edgeIdx] = (coveredCount[edgeIdx] ?? 0) + 1;
+          }
+
+          current.push(id);
+          search(targetSize, current, currentCost + stepCost, uncoveredCount - newlyCovered);
+          current.pop();
+
+          for (const edgeIdx of hits) {
+            coveredCount[edgeIdx] = (coveredCount[edgeIdx] ?? 1) - 1;
+          }
+
+          excluded.add(id);
+          newlyExcluded.push(id);
+        }
+
+        for (const id of newlyExcluded) {
+          excluded.delete(id);
+        }
+      };
+
+      for (let k = 1; k <= remainingCandidates.length; k++) {
+        bestSet = null;
+        bestCost = Number.POSITIVE_INFINITY;
+        search(k, [], 0, totalEdges);
+        if (bestSet !== null) {
+          selectedIds = [...Array.from(forcedSet), ...bestSet];
+          break;
+        }
+      }
+    } else {
+      algorithm = "greedy_fallback";
+      const uncovered = new Set(remainingHyperedges.map((_, idx) => idx));
+      const chosen = new Set<string>(forcedSet);
+
+      while (uncovered.size > 0) {
+        let bestId: string | null = null;
+        let bestGain = -1;
+        let bestCost = Number.POSITIVE_INFINITY;
+
+        for (const id of remainingCandidates) {
+          if (chosen.has(id)) continue;
+          const hits = remCoverageByServer.get(id) ?? [];
+          let gain = 0;
+          for (const idx of hits) {
+            if (uncovered.has(idx)) gain += 1;
+          }
+          const srv = serverMap.get(id);
+          const cost = srv ? checkpointErgonomicCost(srv) : 10;
+          if (gain > bestGain || (gain === bestGain && cost < bestCost)) {
+            bestGain = gain;
+            bestCost = cost;
+            bestId = id;
+          }
+        }
+
+        if (!bestId || bestGain <= 0) break;
+        chosen.add(bestId);
+        for (const idx of remCoverageByServer.get(bestId) ?? []) {
+          uncovered.delete(idx);
         }
       }
 
-      if (!bestId || bestGain <= 0) break;
-      chosen.add(bestId);
-      for (const idx of coverageByServer.get(bestId) ?? []) {
-        uncovered.delete(idx);
-      }
+      selectedIds = Array.from(chosen);
     }
-
-    selectedIds = Array.from(chosen);
   }
 
   const selectedSet = new Set(selectedIds);
@@ -413,15 +467,28 @@ export function analyzeMcpStack(
     classifyServer(server, options.wellknownByServerId?.get(server.id))
   );
 
-  const attackPaths = enumerateLethalTrifectaPaths(classifiedServers);
-  const minCut = computeMinCutCheckpoints(classifiedServers, attackPaths);
-  const { score, grade } = computeOverallScore(classifiedServers, attackPaths);
+  const allAttackPaths = enumerateLethalTrifectaPaths(classifiedServers);
+  const minCut = computeMinCutCheckpoints(classifiedServers, allAttackPaths);
+  const { score, grade } = computeOverallScore(classifiedServers, allAttackPaths);
+
+  const attackPathsTruncated = allAttackPaths.length > MAX_REPORTED_PATHS;
+  const reportedPaths = attackPathsTruncated
+    ? allAttackPaths.slice(0, MAX_REPORTED_PATHS)
+    : allAttackPaths;
+
+  if (attackPathsTruncated) {
+    warnings.push(
+      `Showing top ${MAX_REPORTED_PATHS} of ${allAttackPaths.length} Lethal Trifecta paths; Min-Cut checkpoints were computed across all ${allAttackPaths.length} paths.`
+    );
+  }
 
   return {
     stackId: options.stackId ?? `stack-${Date.now()}`,
     analyzedAt: new Date().toISOString(),
     servers: classifiedServers,
-    attackPaths,
+    attackPaths: reportedPaths,
+    totalAttackPaths: allAttackPaths.length,
+    attackPathsTruncated,
     minCut,
     blastRadiusScore: score,
     riskGrade: grade,

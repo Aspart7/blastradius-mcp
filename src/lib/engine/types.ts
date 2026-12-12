@@ -91,6 +91,8 @@ export interface BlastRadiusAnalysis {
   analyzedAt: string;
   servers: ClassifiedServer[];
   attackPaths: AttackPath[];
+  totalAttackPaths: number;
+  attackPathsTruncated: boolean;
   minCut: MinCutResult;
   blastRadiusScore: number;
   riskGrade: RiskGrade;

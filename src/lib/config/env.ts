@@ -59,6 +59,14 @@ function parseAllowedWellknownUrl(raw: string | undefined): string {
   }
 }
 
+function parseSafeModelName(raw: string | undefined, fallback: string): string {
+  const cleaned = cleanSecret(raw);
+  if (!cleaned || !/^[a-zA-Z0-9._-]{1,64}$/.test(cleaned)) {
+    return fallback;
+  }
+  return cleaned;
+}
+
 export function getEnv(): RuntimeEnv {
   return {
     wellknownApiKey: cleanSecret(process.env.WELLKNOWN_API_KEY),
@@ -68,7 +76,7 @@ export function getEnv(): RuntimeEnv {
       cleanSecret(process.env.SANDCOVERY_SANDBOX_SLUG) ?? "sandcovery/2x4:cheapest",
     sandcoveryTtlSeconds: parseBoundedInt(process.env.SANDCOVERY_TTL_SECONDS, 120, 60, 180),
     geminiApiKey: cleanSecret(process.env.GEMINI_API_KEY),
-    geminiModel: cleanSecret(process.env.GEMINI_MODEL) ?? "gemini-2.5-flash",
+    geminiModel: parseSafeModelName(process.env.GEMINI_MODEL, "gemini-2.5-flash"),
     publicAppUrl: cleanSecret(process.env.NEXT_PUBLIC_APP_URL) ?? "http://localhost:3000",
   };
 }

@@ -18,7 +18,7 @@ interface PatternRule {
 
 const NAME_AND_ARGS_RULES: PatternRule[] = [
   {
-    pattern: /\b(fetch|web-?fetch|browser|playwright|puppeteer|firecrawl|brave-?search|tavily|exa|serper|search|rss|scraper|arxiv|wikipedia)\b/i,
+    pattern: /\b(fetch|web-?fetch|browser|playwright|puppeteer|firecrawl|brave-?search|web-?search|google-?search|bing-?search|duckduckgo|perplexity|tavily|exa|serper|rss|scraper|arxiv|wikipedia)\b/i,
     roles: ["untrusted_input"],
     reason: "Fetches or parses external untrusted web/document content",
     confidence: "high",
@@ -102,13 +102,13 @@ const TOOL_NAME_RULES: PatternRule[] = [
     confidence: "high",
   },
   {
-    pattern: /(read_file|list_directory|search_files|query|select|get_page|read_secret|get_env|list_tables|get_customer)/i,
+    pattern: /(read_file|list_directory|search_files|(?:^|_)(?:query|query_readonly|execute_readonly_query|select|sql_query|run_query)(?:$|_)|get_page|read_secret|get_env|list_tables|get_customer)/i,
     roles: ["private_data"],
     reason: "Tool reads private files, notes, or database records",
     confidence: "high",
   },
   {
-    pattern: /(send_email|post_message|slack_post|post_webhook|notify|create_issue_comment|create_pull_request|push|upload|http_post|exec|run_command|write_external|deploy)/i,
+    pattern: /(send_email|post_message|slack_post|post_webhook|notify_channel|create_issue_comment|create_pull_request|(?:^|_)(?:git_push|push|upload|http_post|exec|execute_command|run_command|run_shell|shell_exec|write_external|deploy)(?:$|_))/i,
     roles: ["exfiltration_sink"],
     reason: "Tool transmits data externally or performs outbound side effects",
     confidence: "high",
@@ -150,6 +150,26 @@ function computeRiskWeight(
   if (wellknown && !wellknown.claimVerified) weight += 5;
   if (wellknown && wellknown.status === "unavailable") weight += 5;
   return Math.min(100, weight);
+}
+
+function buildCommandSurface(server: ParsedServerConfig): string {
+  const command = server.command?.trim() ?? "";
+  const args = [...server.args];
+
+  // Windows claude_desktop_config.json commonly wraps MCP servers as `cmd /c npx -y @scope/pkg`.
+  // Strip that launcher prefix when it delegates to a known runtime/package runner so read-only
+  // servers are not falsely flagged as arbitrary shell-execution MCP servers.
+  const isWindowsCmdWrapper =
+    /^(cmd|cmd\.exe)$/i.test(command) &&
+    args.length >= 2 &&
+    /^\/[ck]$/i.test(args[0] ?? "") &&
+    /^(npx|npm|node|uvx|uv|python|python3|pnpm|bunx|deno)(\.cmd|\.exe)?$/i.test(args[1] ?? "");
+
+  if (isWindowsCmdWrapper) {
+    return [...args.slice(1), server.url ?? ""].join(" ").trim();
+  }
+
+  return [command, ...args, server.url ?? ""].join(" ").trim();
 }
 
 /**
@@ -196,8 +216,8 @@ export function classifyServer(
   // 1. Server name and command/args
   applyRules(server.name, NAME_AND_ARGS_RULES, "server_name", `name: ${server.name}`);
 
-  const cmdSurface = [server.command ?? "", ...server.args, server.url ?? ""].join(" ");
-  if (cmdSurface.trim().length > 0) {
+  const cmdSurface = buildCommandSurface(server);
+  if (cmdSurface.length > 0) {
     applyRules(cmdSurface, NAME_AND_ARGS_RULES, "command_args", "command/args");
   }
 

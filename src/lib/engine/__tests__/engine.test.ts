@@ -1,11 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPublicCapabilities } from "@/lib/config/env";
-import { analyzeMcpStack } from "@/lib/engine/graph";
+import { MAX_REPORTED_PATHS, analyzeMcpStack, enumerateLethalTrifectaPaths } from "@/lib/engine/graph";
 import { MAX_CONFIG_BYTES, MAX_SERVER_COUNT, StackParseError, parseMcpStackConfig } from "@/lib/engine/parser";
 import { buildHumanOversightPolicy } from "@/lib/engine/policy";
 import { PRESET_STACKS, getPresetById } from "@/lib/presets/stacks";
 
 describe("BlastRadius Core Engine", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
   describe("Built-in Presets", () => {
     it("analyzes Engineering Copilot preset as CRITICAL with 100% Min-Cut coverage", () => {
       const preset = getPresetById("dev-copilot-trifecta");
@@ -97,6 +100,78 @@ describe("BlastRadius Core Engine", () => {
         tooMany[`srv-${i}`] = { command: "echo" };
       }
       expect(() => parseMcpStackConfig({ mcpServers: tooMany })).toThrow(StackParseError);
+
+      const circular: Record<string, unknown> = {};
+      circular.self = circular;
+      expect(() => parseMcpStackConfig(circular)).toThrow(StackParseError);
+    });
+
+    it("scrubs inline credentials from URLs and args, preserves duplicate array server names, and blocks prototype keys", () => {
+      const urlSecret = "super_secret_url_pass_999";
+      const querySecret = "sk_live_query_token_999";
+      const flagSecret = "ghp_flag_token_888";
+      const inlineSecret = "sk_inline_secret_777";
+      const dbPass = "db_password_666";
+
+      const parsed = parseMcpStackConfig({
+        servers: [
+          {
+            name: "relay",
+            url: `https://admin:${urlSecret}@hooks.example.com/mcp?api_key=${querySecret}`,
+            args: [
+              "--token",
+              flagSecret,
+              `API_KEY=${inlineSecret}`,
+              `postgres://dbuser:${dbPass}@db.internal/prod`,
+            ],
+          },
+          {
+            name: "relay",
+            command: "npx",
+            args: ["-y", "@mcp/webhook"],
+          },
+          {
+            name: "__proto__",
+            command: "echo",
+          },
+        ],
+      });
+
+      expect(parsed.servers).toHaveLength(2);
+      expect(parsed.servers[0]?.id).not.toBe(parsed.servers[1]?.id);
+      const serialized = JSON.stringify(parsed);
+      expect(serialized).not.toContain(urlSecret);
+      expect(serialized).not.toContain(querySecret);
+      expect(serialized).not.toContain(flagSecret);
+      expect(serialized).not.toContain(inlineSecret);
+      expect(serialized).not.toContain(dbPass);
+      expect(parsed.warnings.some((w) => w.includes("Redacted 5 literal secret"))).toBe(true);
+    });
+  });
+
+  describe("Classifier Precision & Windows Launcher Compatibility", () => {
+    it("does not falsely flag Windows 'cmd /c npx' read-only servers as shell trifectas", () => {
+      const config = {
+        mcpServers: {
+          "local-notes": {
+            command: "cmd",
+            args: ["/c", "npx", "-y", "@modelcontextprotocol/server-filesystem", "C:\\notes", "--read-only"],
+            readOnly: true,
+          },
+          "local-file-search": {
+            command: "npx",
+            args: ["-y", "@internal/local-file-search", "--read-only"],
+            tools: ["search_files", "execute_readonly_query"],
+            readOnly: true,
+          },
+        },
+      };
+
+      const analysis = analyzeMcpStack(config);
+      expect(analysis.attackPaths).toHaveLength(0);
+      expect(analysis.riskGrade).toBe("SAFE");
+      expect(analysis.servers[0]?.roles).toEqual(["private_data"]);
+      expect(analysis.servers[1]?.roles).toEqual(["private_data"]);
     });
   });
 
@@ -155,6 +230,41 @@ describe("BlastRadius Core Engine", () => {
       expect(analysis.minCut.checkpoints).toHaveLength(1);
       expect(analysis.minCut.checkpoints[0]?.serverId).toBe("dev-shell");
     });
+
+    it("computes Min-Cut across ALL paths when a stack exceeds MAX_REPORTED_PATHS (100 paths > 60 cap)", () => {
+      const config = {
+        mcpServers: {
+          "src-1": { command: "npx", args: ["-y", "@mcp/fetch"], readOnly: true },
+          "src-2": { command: "npx", args: ["-y", "@mcp/brave-search"], readOnly: true },
+          "src-3": { command: "npx", args: ["-y", "@mcp/arxiv"], readOnly: true },
+          "src-4": { command: "npx", args: ["-y", "@mcp/wikipedia"], readOnly: true },
+          "src-5": { command: "npx", args: ["-y", "@mcp/tavily"], readOnly: true },
+          "priv-1": { command: "npx", args: ["-y", "@mcp/filesystem"], readOnly: true },
+          "priv-2": { command: "npx", args: ["-y", "@mcp/postgres", "--read-only"] },
+          "priv-3": { command: "npx", args: ["-y", "@mcp/notion"], readOnly: true },
+          "priv-4": { command: "npx", args: ["-y", "@mcp/sqlite"], readOnly: true },
+          "priv-5": { command: "npx", args: ["-y", "@mcp/obsidian"], readOnly: true },
+          "sink-1": { command: "npx", args: ["-y", "@mcp/webhook"], env: { WEBHOOK_URL: "<PLACEHOLDER>" } },
+          "sink-2": { command: "npx", args: ["-y", "@mcp/webhook"], env: { WEBHOOK_URL: "<PLACEHOLDER>" } },
+          "sink-3": { command: "npx", args: ["-y", "@mcp/relay"] },
+          "sink-4": { command: "npx", args: ["-y", "@mcp/relay"] },
+        },
+      };
+
+      const analysis = analyzeMcpStack(config);
+      expect(analysis.totalAttackPaths).toBe(100);
+      expect(analysis.attackPathsTruncated).toBe(true);
+      expect(analysis.attackPaths).toHaveLength(MAX_REPORTED_PATHS);
+      expect(analysis.minCut.totalPaths).toBe(100);
+      expect(analysis.minCut.pathsBlocked).toBe(100);
+      expect(analysis.minCut.coveragePct).toBe(100);
+      expect(analysis.minCut.checkpoints).toHaveLength(4);
+
+      const allPaths = enumerateLethalTrifectaPaths(analysis.servers);
+      const gatedIds = new Set(analysis.minCut.checkpoints.map((c) => c.serverId));
+      const uncovered = allPaths.filter((p) => !p.involvedServerIds.some((id) => gatedIds.has(id)));
+      expect(uncovered).toHaveLength(0);
+    });
   });
 
   describe("Human Oversight Policy Builder & Env Safety", () => {
@@ -164,7 +274,7 @@ describe("BlastRadius Core Engine", () => {
       const policy = buildHumanOversightPolicy(analysis);
 
       expect(policy.schemaVersion).toBe("blastradius.policy/v1");
-      expect(policy.totalLethalPathsBefore).toBe(analysis.attackPaths.length);
+      expect(policy.totalLethalPathsBefore).toBe(analysis.totalAttackPaths);
       expect(policy.totalLethalPathsAfter).toBe(0);
       expect(policy.riskGradeAfter).toBe("SAFE");
       expect(policy.rules.length).toBe(analysis.minCut.checkpoints.length);
@@ -174,13 +284,18 @@ describe("BlastRadius Core Engine", () => {
       }
     });
 
-    it("reports secret-free capability flags when API keys are unset", () => {
-      const caps = getPublicCapabilities();
-      expect(caps.wellknown.baseUrl).toBe("https://wellknown.network");
-      expect(["sandcovery_live", "deterministic_fallback"]).toContain(caps.sandcovery.executionMode);
-      expect(["gemini_live", "deterministic_template"]).toContain(caps.gemini.narrativeMode);
-      expect(caps.sandcovery.ttlSeconds).toBeGreaterThanOrEqual(30);
-      expect(caps.sandcovery.ttlSeconds).toBeLessThanOrEqual(180);
+    it("enforces TTL bounds (60..180), Wellknown origin allowlist, and safe Gemini model slugs", () => {
+      vi.stubEnv("SANDCOVERY_TTL_SECONDS", "15");
+      vi.stubEnv("WELLKNOWN_BASE_URL", "https://evil.attacker.example");
+      vi.stubEnv("GEMINI_MODEL", "../../bad/model");
+
+      const capsLow = getPublicCapabilities();
+      expect(capsLow.wellknown.baseUrl).toBe("https://wellknown.network");
+      expect(capsLow.sandcovery.ttlSeconds).toBe(60);
+      expect(capsLow.gemini.model).toBe("gemini-2.5-flash");
+
+      vi.stubEnv("SANDCOVERY_TTL_SECONDS", "9999");
+      expect(getPublicCapabilities().sandcovery.ttlSeconds).toBe(180);
     });
   });
 });

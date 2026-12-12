@@ -87,7 +87,7 @@ Requires `SANDCOVERY_API_KEY` (`ak_...` or `sand_...`). Before the key is set in
 
 ## 5. Security & Engineering Guardrails
 
-- **SSRF Defense:** Never fetch arbitrary user-supplied URLs directly from server routes. Only call allowlisted origins (`wellknown.network`, `generativelanguage.googleapis.com`, and official `sandcovery` SDK endpoints). Validate all inputs with `zod`.
+- **SSRF Defense:** Never fetch arbitrary user-supplied URLs directly from server routes. Only call allowlisted origins (`https://wellknown.network`, `https://www.sandcovery.com`, and `https://generativelanguage.googleapis.com`). Pass `GEMINI_API_KEY` via `x-goog-api-key` header (never in URL query parameters). Validate all inputs with `zod`.
 - **Input Limits:** Enforce strict size caps on pasted `mcp.json` payloads (max 64 KB, max 30 servers) to prevent DoS/combinatorial explosion in graph traversal.
 - **Strict TypeScript:** `strict: true` and `noUncheckedIndexedAccess: true` are enabled. Do not use `any` unless strictly justified at an untyped SDK boundary (and narrow immediately with Zod).
 - **Test Integrity:** Never weaken, skip, or delete existing tests to make a change pass. Add unit tests for every new engine rule, parser edge case, and API route.

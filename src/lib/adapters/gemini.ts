@@ -9,7 +9,7 @@ export interface NarrativeSummary {
 }
 
 function buildDeterministicNarrative(analysis: BlastRadiusAnalysis): NarrativeSummary {
-  const pathCount = analysis.attackPaths.length;
+  const pathCount = analysis.totalAttackPaths;
   const cpCount = analysis.minCut.checkpoints.length;
 
   if (pathCount === 0) {
@@ -56,16 +56,19 @@ export async function generateRiskNarrative(
     "You are an AI security architect summarizing a Multi-MCP Lethal Trifecta analysis.",
     "Write a concise 2-sentence executive summary (no markdown headings, no bullet lists).",
     `Servers: ${analysis.servers.map((s) => `${s.name} [${s.roles.join(",")}]`).join("; ")}`,
-    `Lethal paths: ${analysis.attackPaths.length}, Score: ${analysis.blastRadiusScore}/100 (${analysis.riskGrade})`,
+    `Lethal paths: ${analysis.totalAttackPaths}, Score: ${analysis.blastRadiusScore}/100 (${analysis.riskGrade})`,
     `Min-Cut checkpoints: ${analysis.minCut.checkpoints.map((c) => c.serverName).join(", ") || "none"}`,
     `Friction reduction: ${analysis.minCut.frictionReductionPct}%`,
   ].join("\n");
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
     const res = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": geminiApiKey,
+      },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { temperature: 0.2, maxOutputTokens: 220 },

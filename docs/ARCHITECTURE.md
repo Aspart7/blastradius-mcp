@@ -63,9 +63,9 @@ Meanwhile, naive "prompt the human on every tool call" policies destroy usabilit
   | Wellknown Adapter       |   | Sandcovery Simulator        |   | Gemini Narrative Adapter|
   | (src/lib/adapters/      |   | (src/lib/adapters/          |   | (src/lib/adapters/      |
   |  wellknown.ts)          |   |  sandcovery.ts)             |   |  gemini.ts)             |
-  | - GET /api/v1/search    |   | - sandboxes.create (TTL<=180|   | - Optional plain-English|
-  | - POST /api/v1/resolve  |   | - sandboxes.exec (canary)   |   |   executive summary     |
-  | - GET /api/v1/agents/:h |   | - sandboxes.destroy (finally|   | - Deterministic fallback|
+  | - GET /api/v1/search    |   | - POST /sandboxes (60..180s)|   | - Optional plain-English|
+  | - POST /api/v1/resolve  |   | - POST /sandboxes/:id/exec  |   |   executive summary     |
+  | - GET /api/v1/agents/:h |   | - DELETE /sandboxes/:id     |   | - Deterministic fallback|
   | - Anonymous or Bearer   |   | - Honest fallback when no   |   |   when key unset        |
   +-------------------------+   |   SANDCOVERY_API_KEY set    |   +-------------------------+
                                 +-----------------------------+

@@ -58,7 +58,86 @@ function hasReadOnlyArg(args: string[]): boolean {
   return args.some((arg) => /^--?(read-?only|ro)$/i.test(arg.trim()));
 }
 
-function extractServerMap(parsed: unknown): Record<string, unknown> {
+function redactUrlSecrets(rawUrl: string): { sanitized: string; redactedCount: number } {
+  try {
+    const parsed = new URL(rawUrl);
+    let redactedCount = 0;
+
+    if (parsed.username || parsed.password) {
+      if (parsed.password && !isPlaceholderSecret(parsed.password)) {
+        redactedCount += 1;
+      }
+      parsed.username = "";
+      parsed.password = "";
+    }
+
+    const secretParamPattern = /(token|key|secret|password|passwd|auth|credential|sig)/i;
+    for (const [paramKey, paramVal] of Array.from(parsed.searchParams.entries())) {
+      if (secretParamPattern.test(paramKey) && !isPlaceholderSecret(paramVal)) {
+        parsed.searchParams.set(paramKey, "<REDACTED>");
+        redactedCount += 1;
+      }
+    }
+
+    return { sanitized: parsed.toString(), redactedCount };
+  } catch {
+    return { sanitized: rawUrl, redactedCount: 0 };
+  }
+}
+
+function redactArgsSecrets(rawArgs: string[]): { sanitized: string[]; redactedCount: number } {
+  const sanitized: string[] = [];
+  let redactedCount = 0;
+  const flagPattern = /^--?(api-?key|token|auth-?token|access-?token|secret|password|passwd|bearer)$/i;
+  const inlineKeyValPattern =
+    /^(--?[a-z0-9_-]*(?:token|key|secret|password|passwd|auth)[a-z0-9_-]*|[A-Z0-9_]*(?:TOKEN|KEY|SECRET|PASSWORD|PASSWD|AUTH)[A-Z0-9_]*)=(.+)$/i;
+  const urlWithCredsPattern = /^([a-z][a-z0-9+.-]*:\/\/)([^:@/\s]+):([^@/\s]+)@(.+)$/i;
+
+  for (let i = 0; i < rawArgs.length; i++) {
+    const arg = rawArgs[i] ?? "";
+
+    if (flagPattern.test(arg.trim()) && i + 1 < rawArgs.length) {
+      const nextVal = rawArgs[i + 1] ?? "";
+      sanitized.push(arg);
+      if (!isPlaceholderSecret(nextVal)) {
+        sanitized.push("<REDACTED>");
+        redactedCount += 1;
+      } else {
+        sanitized.push(nextVal);
+      }
+      i += 1;
+      continue;
+    }
+
+    const kvMatch = arg.match(inlineKeyValPattern);
+    if (kvMatch && kvMatch[1] && kvMatch[2]) {
+      if (!isPlaceholderSecret(kvMatch[2])) {
+        sanitized.push(`${kvMatch[1]}=<REDACTED>`);
+        redactedCount += 1;
+      } else {
+        sanitized.push(arg);
+      }
+      continue;
+    }
+
+    const urlMatch = arg.match(urlWithCredsPattern);
+    if (urlMatch && urlMatch[1] && urlMatch[3] && urlMatch[4]) {
+      if (!isPlaceholderSecret(urlMatch[3])) {
+        sanitized.push(`${urlMatch[1]}<REDACTED>@${urlMatch[4]}`);
+        redactedCount += 1;
+      } else {
+        sanitized.push(arg);
+      }
+      continue;
+    }
+
+    sanitized.push(arg);
+  }
+
+  return { sanitized, redactedCount };
+}
+
+function extractServerEntries(parsed: unknown): Array<[string, unknown]> {
   if (!isPlainObject(parsed)) {
     throw new StackParseError(
       "MCP config must be a JSON object containing 'mcpServers' or 'servers'."
@@ -66,25 +145,24 @@ function extractServerMap(parsed: unknown): Record<string, unknown> {
   }
 
   if (isPlainObject(parsed.mcpServers)) {
-    return parsed.mcpServers;
+    return Object.entries(parsed.mcpServers);
   }
 
   if (isPlainObject(parsed.servers)) {
-    return parsed.servers;
+    return Object.entries(parsed.servers);
   }
 
   if (Array.isArray(parsed.servers)) {
-    const map: Record<string, unknown> = {};
-    parsed.servers.forEach((item, idx) => {
+    return parsed.servers.map((item, idx) => {
       if (isPlainObject(item)) {
         const key =
           typeof item.name === "string" && item.name.trim().length > 0
             ? item.name.trim()
             : `server-${idx + 1}`;
-        map[key] = item;
+        return [key, item];
       }
+      return [`server-${idx + 1}`, item];
     });
-    return map;
   }
 
   throw new StackParseError(
@@ -94,7 +172,7 @@ function extractServerMap(parsed: unknown): Record<string, unknown> {
 
 /**
  * Parses mcp.json / claude_desktop_config.json / VS Code MCP config safely.
- * Immediately strips all env values, retaining only env key names for risk classification.
+ * Immediately strips all env values and inline URL/arg secrets, retaining only env key names.
  */
 export function parseMcpStackConfig(rawInput: RawStackInput): ParseStackResult {
   let parsed: unknown;
@@ -116,15 +194,24 @@ export function parseMcpStackConfig(rawInput: RawStackInput): ParseStackResult {
       throw new StackParseError(`Invalid JSON in MCP config: ${reason}`);
     }
   } else {
-    const serializedBytes = Buffer.byteLength(JSON.stringify(rawInput), "utf8");
+    let serialized: string | undefined;
+    try {
+      serialized = JSON.stringify(rawInput);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Unserializable object";
+      throw new StackParseError(`MCP config object could not be serialized: ${reason}`);
+    }
+    if (typeof serialized !== "string") {
+      throw new StackParseError("MCP config input is empty.");
+    }
+    const serializedBytes = Buffer.byteLength(serialized, "utf8");
     if (serializedBytes > MAX_CONFIG_BYTES) {
       throw new StackParseError(`MCP config object exceeds the ${MAX_CONFIG_BYTES} byte limit.`);
     }
     parsed = rawInput;
   }
 
-  const serverMap = extractServerMap(parsed);
-  const entries = Object.entries(serverMap);
+  const entries = extractServerEntries(parsed);
 
   if (entries.length === 0) {
     throw new StackParseError("MCP config contains 0 servers. Add at least one server to analyze.");
@@ -147,8 +234,8 @@ export function parseMcpStackConfig(rawInput: RawStackInput): ParseStackResult {
     }
 
     const name = rawName.trim();
-    if (!name) {
-      warnings.push(`Skipped unnamed server at position ${index + 1}.`);
+    if (!name || name === "__proto__" || name === "constructor" || name === "prototype") {
+      warnings.push(`Skipped invalid or unnamed server at position ${index + 1}.`);
       return;
     }
 
@@ -163,17 +250,21 @@ export function parseMcpStackConfig(rawInput: RawStackInput): ParseStackResult {
         ? rawEntry.command.trim()
         : undefined;
 
-    const args = Array.isArray(rawEntry.args)
+    const rawArgs = Array.isArray(rawEntry.args)
       ? rawEntry.args.filter((item): item is string => typeof item === "string")
       : [];
+    const { sanitized: args, redactedCount: redactedArgSecrets } = redactArgsSecrets(rawArgs);
 
-    const url =
+    const rawUrl =
       typeof rawEntry.url === "string" && rawEntry.url.trim().length > 0
         ? rawEntry.url.trim()
         : undefined;
+    const urlRedaction = rawUrl ? redactUrlSecrets(rawUrl) : null;
+    const url = urlRedaction?.sanitized;
+    const redactedUrlSecrets = urlRedaction?.redactedCount ?? 0;
 
     const envKeys: string[] = [];
-    let redactedRealValues = 0;
+    let redactedRealValues = redactedArgSecrets + redactedUrlSecrets;
     if (isPlainObject(rawEntry.env)) {
       for (const [envKey, envVal] of Object.entries(rawEntry.env)) {
         const cleanKey = envKey.trim();
