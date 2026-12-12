@@ -43,3 +43,7 @@ next-env.d.ts
 # Local hackathon notes & scratch files
 HACKATHON_BRIEF.md
 .claude/settings.local.json
+
+.vercel
+.env*
+!.env.example

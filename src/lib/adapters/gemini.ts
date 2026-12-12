@@ -13,6 +13,27 @@ export interface NarrativeSummary {
   fallbackReason?: string;
 }
 
+/** Narratives are short; thinking-capable models get room for reasoning tokens plus the answer. */
+const GEMINI_TIMEOUT_MS = 20_000;
+const GEMINI_MAX_OUTPUT_TOKENS = 1024;
+
+/**
+ * Keeps reasoning minimal so the 2-sentence summary returns fast:
+ * Gemini 3+/4 accept `thinkingLevel: "low"` (thinking cannot be fully disabled there);
+ * Gemini 2.5 Flash / Flash-Lite disable thinking with `thinkingBudget: 0`; other models use defaults.
+ */
+export function buildGenerationConfig(model: string): Record<string, unknown> {
+  const base = { temperature: 0.2, maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS };
+  const name = model.toLowerCase();
+  if (/^gemini-(?:[3-9]|\d{2,})/.test(name)) {
+    return { ...base, thinkingConfig: { thinkingLevel: "low" } };
+  }
+  if (/^gemini-2\.5-flash/.test(name)) {
+    return { ...base, thinkingConfig: { thinkingBudget: 0 } };
+  }
+  return base;
+}
+
 function classifyFetchError(error: unknown): string {
   if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
     return "timeout";
@@ -84,16 +105,20 @@ export async function generateRiskNarrative(
       },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 220 },
+        generationConfig: buildGenerationConfig(geminiModel),
       }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
     });
 
     if (!res.ok) return fallbackWith(`http_${res.status}`);
     const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
     };
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    const text = (data.candidates?.[0]?.content?.parts ?? [])
+      .filter((part) => !part.thought && typeof part.text === "string")
+      .map((part) => part.text)
+      .join("")
+      .trim();
     if (!text) return fallbackWith("empty_response");
 
     return {

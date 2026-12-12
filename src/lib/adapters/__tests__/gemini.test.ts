@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { generateRiskNarrative } from "@/lib/adapters/gemini";
+import { buildGenerationConfig, generateRiskNarrative } from "@/lib/adapters/gemini";
 import { analyzeMcpStack } from "@/lib/engine/graph";
 import { getPresetById } from "@/lib/presets/stacks";
 
@@ -82,6 +82,37 @@ describe("Gemini Risk Narrative Adapter", () => {
     expect(narrative.mode).toBe("deterministic_template");
     expect(narrative.fallbackReason).toBe("http_429");
     expect(narrative.executiveSummary).toContain("BlastRadius detected");
+  });
+
+  it("keeps reasoning minimal per model family so narratives return within the timeout", () => {
+    expect(buildGenerationConfig("gemini-3.5-flash")).toMatchObject({ thinkingConfig: { thinkingLevel: "low" } });
+    expect(buildGenerationConfig("gemini-4-argon")).toMatchObject({ thinkingConfig: { thinkingLevel: "low" } });
+    expect(buildGenerationConfig("gemini-2.5-flash")).toMatchObject({ thinkingConfig: { thinkingBudget: 0 } });
+    expect(buildGenerationConfig("gemini-2.5-flash-lite")).toMatchObject({ thinkingConfig: { thinkingBudget: 0 } });
+    // 2.5 Pro cannot disable thinking; never send both knobs (the API rejects that with 400).
+    const pro = buildGenerationConfig("gemini-2.5-pro");
+    expect(pro.thinkingConfig).toBeUndefined();
+    expect(pro.maxOutputTokens).toBeGreaterThanOrEqual(1024);
+  });
+
+  it("joins multi-part answers and ignores thought parts", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "AIzaSy_DUMMY_PARTS");
+    vi.stubEnv("GEMINI_MODEL", "gemini-3.5-flash");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          candidates: [
+            { content: { parts: [{ text: "internal reasoning", thought: true }, { text: "Two chains " }, { text: "are cut." }] } },
+          ],
+        }),
+        { status: 200 }
+      )
+    );
+    const narrative = await generateRiskNarrative(analyzeMcpStack(getPresetById("dev-copilot-trifecta")!.config));
+    expect(narrative.mode).toBe("gemini_live");
+    expect(narrative.executiveSummary).toBe("Two chains are cut.");
+    const body = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body)) as { generationConfig: Record<string, unknown> };
+    expect(body.generationConfig).toMatchObject({ thinkingConfig: { thinkingLevel: "low" } });
   });
 
   it("reports network_unreachable / timeout without leaking the key", async () => {
