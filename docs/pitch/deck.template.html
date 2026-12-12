@@ -181,7 +181,7 @@
     <div class="card" style="border-color:#10b98166">
       <h3 class="safe">After Min-Cut gate</h3>
       <div class="big safe">0 <small>requests</small> · 0 <small>bytes</small></div>
-      <p style="margin-top:18px">The gate pauses the outbound call for a human (deny on timeout). The collector receives nothing.</p>
+      <p style="margin-top:18px">The agent may read — the exported rule pauses the outbound <span class="mono">slack_post_message</span> for a human (deny on timeout). The collector receives nothing.</p>
     </div>
   </div>
   <div class="grid g4" style="margin-top:36px">
@@ -190,7 +190,7 @@
     <div class="card"><div class="label" style="margin-top:0">Safety</div><p class="mono" style="color:var(--ink); margin-top:10px">base64 payloads · loopback-only egress · TTL ≤ 180 s</p></div>
     <div class="card"><div class="label" style="margin-top:0">Abuse limits</div><p class="mono" style="color:var(--ink); margin-top:10px">15 s cooldown · 8/h per IP · 60/h global</p></div>
   </div>
-  <div class="footer"><span>Replays a three-server chain (fetch → filesystem → slack)</span><span>executionMode: sandcovery_live</span></div>
+  <div class="footer"><span>Replays a three-server chain (fetch → github → slack), gated exactly where Claude Code asks</span><span>executionMode: sandcovery_live</span></div>
 </section>
 
 <!-- 7. Wellknown -->
