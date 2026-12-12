@@ -119,7 +119,7 @@ Copy-Item .env.example .env.local
 
 - [x] **M1 — Architecture, CLAUDE.md, Next.js 15 Scaffold & Core Engine**
   - Docs, env/config, presets, `mcp.json` parser, taint classifier, Lethal Trifecta path finder, Min-Cut solver, adapter contracts, unit tests.
-- [ ] **M2 — Live API Routes + Wellknown & Sandcovery Integration**
+- [x] **M2 — Live API Routes + Wellknown & Sandcovery Integration**
   - `POST /api/analyze` (live Wellknown enrichment + safer replacement recommendations).
   - `POST /api/simulate` (Before vs After canary simulation in Sandcovery with teardown proof + deterministic fallback).
   - Optional Gemini narrative endpoint/helper.
@@ -127,7 +127,7 @@ Copy-Item .env.example .env.local
   - Streamable HTTP MCP transport via `@modelcontextprotocol/sdk`.
   - Tools: `analyze_mcp_stack`, `compute_min_cut_policy`, `simulate_blast_radius`, `find_safer_mcp_alternatives`.
   - Integration test invoking MCP tools directly.
-- [ ] **M4 — Interactive Web Workbench UI (Vercel-ready)**
+- [x] **M4 — Interactive Web Workbench UI (Vercel-ready)**
   - Preset selector + `mcp.json` editor + Wellknown live server picker.
   - Visual Compositional Attack Graph (highlighting Lethal Trifecta chains & Min-Cut checkpoints).
   - Before-vs-After Canary Simulation Receipt (sandbox ID, exit codes, teardown proof, honest mode badge).
