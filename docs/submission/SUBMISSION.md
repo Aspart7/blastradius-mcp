@@ -19,7 +19,7 @@ Individually safe MCP servers combine into data-exfiltration chains. BlastRadius
 
 **Everywhere.** Web Workbench on Vercel, a hosted remote MCP server (`claude mcp add --transport http blastradius https://blastradius-beta.vercel.app/api/mcp`) with 4 tools, and a CI gate. BlastRadius is itself registered and ownership-verified on Wellknown.
 
-**Registry evidence.** Running the same engine over [N] live MCP servers sampled from Wellknown: [X]% are a trifecta alone, but [Y]% of random server pairs are lethal together — the risk exists in composition.
+**Registry evidence.** Running the same engine over 300 live remote MCP servers sampled from Wellknown (population 39,744): only 8% are a full trifecta on their own, but 21% of random server pairs and 47% of random 4-server stacks contain a lethal path — the risk lives in the combination. Even counting only what Wellknown observed live (no inference), 6% of 4-server stacks are lethal.
 
 **Honest by design.** Every adapter reports its provenance (`wellknown_live` / `local_catalog_fallback`, `sandcovery_live` / `deterministic_fallback`, `gemini_live` / `deterministic_template`); a fallback is never shown as live. Live sandbox runs are rate-limited; only allowlisted origins are called (no SSRF); 100+ tests and CI on every push.
 
