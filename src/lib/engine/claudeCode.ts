@@ -79,9 +79,34 @@ export function toolLevelFriction(analysis: BlastRadiusAnalysis): ToolLevelFrict
   return { asked, total, reductionPct: Math.round((1 - asked / total) * 100) };
 }
 
+/**
+ * The (server, role) whose tools the exported ask rules gate for one attack path: a Min-Cut
+ * checkpoint on the path, preferring a role backed by declared tools, then sink > private > input.
+ * Shared with the canary simulation so the sandbox replays exactly the gate Claude Code enforces.
+ */
+export function enforcedGateForPath(
+  analysis: BlastRadiusAnalysis,
+  path: AttackPath
+): { serverId: string; role: TaintRole } | null {
+  const checkpointIds = new Set(analysis.minCut.checkpoints.map((cp) => cp.serverId));
+  const serversById = new Map(analysis.servers.map((s) => [s.id, s]));
+  let choice: { serverId: string; role: TaintRole; rank: number } | null = null;
+  for (const serverId of path.involvedServerIds) {
+    if (!checkpointIds.has(serverId)) continue;
+    const server = serversById.get(serverId);
+    if (!server) continue;
+    for (const role of rolesOnPath(path, serverId)) {
+      // Prefer a role backed by concrete declared tools, then by the sink > private > input order.
+      const precise = toolsForRole(server, role).length > 0 ? 0 : 3;
+      const rank = precise + ROLE_PREFERENCE.indexOf(role);
+      if (!choice || rank < choice.rank) choice = { serverId, role, rank };
+    }
+  }
+  return choice ? { serverId: choice.serverId, role: choice.role } : null;
+}
+
 export function buildClaudeCodePermissions(analysis: BlastRadiusAnalysis): ClaudeCodePermissionsExport {
   const serversById = new Map(analysis.servers.map((s) => [s.id, s]));
-  const checkpointIds = new Set(analysis.minCut.checkpoints.map((cp) => cp.serverId));
 
   // (serverId -> role -> paths severed)
   const assignments = new Map<string, Map<TaintRole, number>>();
@@ -89,18 +114,7 @@ export function buildClaudeCodePermissions(analysis: BlastRadiusAnalysis): Claud
   const wholeServerFallback = analysis.attackPathsTruncated;
 
   for (const path of analysis.attackPaths) {
-    let choice: { serverId: string; role: TaintRole; rank: number } | null = null;
-    for (const serverId of path.involvedServerIds) {
-      if (!checkpointIds.has(serverId)) continue;
-      const server = serversById.get(serverId);
-      if (!server) continue;
-      for (const role of rolesOnPath(path, serverId)) {
-        // Prefer a role backed by concrete declared tools, then by the sink > private > input order.
-        const precise = toolsForRole(server, role).length > 0 ? 0 : 3;
-        const rank = precise + ROLE_PREFERENCE.indexOf(role);
-        if (!choice || rank < choice.rank) choice = { serverId, role, rank };
-      }
-    }
+    const choice = enforcedGateForPath(analysis, path);
     if (!choice) continue;
     pathsCovered += 1;
     const byRole = assignments.get(choice.serverId) ?? new Map<TaintRole, number>();

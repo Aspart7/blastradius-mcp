@@ -9,6 +9,7 @@ import {
   type HarnessPayload,
   type HarnessReport,
 } from "@/lib/adapters/sandcovery";
+import { buildClaudeCodePermissions, enforcedGateForPath } from "@/lib/engine/claudeCode";
 import { analyzeMcpStack } from "@/lib/engine/graph";
 import { getPresetById } from "@/lib/presets/stacks";
 
@@ -308,6 +309,24 @@ describe("simulation chain selection", () => {
         .map((p) => p.severityScore)
     );
     expect(path.severityScore).toBe(maxSeverity);
+  });
+
+  it("replays the gate the Claude Code export enforces, not the first Min-Cut server on the chain", async () => {
+    // dev-copilot replays fetch -> github -> slack. Both github and slack are checkpoints, but the
+    // exported ask rules leave github reads prompt-free and gate slack_post_message, so the replay
+    // must let the read happen and stop the outbound POST at slack.
+    const preset = getPresetById("dev-copilot-trifecta")!;
+    const analysis = analyzeMcpStack(preset.config, { stackId: preset.id });
+    const path = selectSimulationPath(analysis)!;
+    expect([path.sourceServerId, path.privateServerId, path.sinkServerId]).toEqual(["fetch", "github", "slack"]);
+    expect(enforcedGateForPath(analysis, path)).toEqual({ serverId: "slack", role: "exfiltration_sink" });
+    expect(buildClaudeCodePermissions(analysis).settings.permissions.ask).toContain("mcp__slack__slack_post_message");
+
+    const receipt = await simulateBlastRadiusCanary(analysis);
+    expect(receipt.executionMode).toBe("deterministic_fallback");
+    expect(receipt.after.blockedByCheckpoint).toBe("slack");
+    expect(receipt.after.canaryLeaked).toBe(false);
+    expect(receipt.after.steps.join(" ")).toContain("intercepted the outbound HTTP POST");
   });
 
   it("falls back to the top path when no three-server chain exists, and to undefined for safe stacks", () => {

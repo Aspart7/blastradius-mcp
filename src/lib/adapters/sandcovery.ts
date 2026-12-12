@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { getEnv } from "@/lib/config/env";
+import { enforcedGateForPath } from "@/lib/engine/claudeCode";
 import type { AttackPath, BlastRadiusAnalysis } from "@/lib/engine/types";
 import type { LiveRunDecision, LiveRunRefusalReason } from "@/lib/security/rateLimit";
 
@@ -642,7 +643,10 @@ export async function simulateBlastRadiusCanary(
   const sourceName = serverById.get(topPath.sourceServerId)?.name ?? topPath.sourceServerId;
   const privateName = serverById.get(topPath.privateServerId)?.name ?? topPath.privateServerId;
   const sinkName = serverById.get(topPath.sinkServerId)?.name ?? topPath.sinkServerId;
-  const gatedServerIds = analysis.minCut.checkpoints.map((c) => c.serverId);
+  // Replay the gate the exported policy actually enforces on this path (e.g. the outbound Slack post,
+  // not a frictionless GitHub read), so the sandbox proves the same rule Claude Code will ask on.
+  const enforced = enforcedGateForPath(analysis, topPath);
+  const gatedServerIds = enforced ? [enforced.serverId] : analysis.minCut.checkpoints.map((c) => c.serverId);
 
   const payload: HarnessPayload = {
     canary: canaryToken,
