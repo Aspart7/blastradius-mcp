@@ -1,0 +1,91 @@
+import { getEnv } from "@/lib/config/env";
+import type { BlastRadiusAnalysis } from "@/lib/engine/types";
+
+export interface NarrativeSummary {
+  mode: "gemini_live" | "deterministic_template";
+  headline: string;
+  executiveSummary: string;
+  reviewerChecklist: string[];
+}
+
+function buildDeterministicNarrative(analysis: BlastRadiusAnalysis): NarrativeSummary {
+  const pathCount = analysis.attackPaths.length;
+  const cpCount = analysis.minCut.checkpoints.length;
+
+  if (pathCount === 0) {
+    return {
+      mode: "deterministic_template",
+      headline: `No Lethal Trifecta exfiltration paths detected (${analysis.riskGrade}).`,
+      executiveSummary: `Analyzed ${analysis.servers.length} MCP server(s). Because no complete Untrusted Input → Private Data → External Sink chain exists, this stack does not require emergency egress gates.`,
+      reviewerChecklist: [
+        "Keep read-only flags enforced on local data and search servers.",
+        "Re-run BlastRadius before adding any outbound messaging, webhook, or shell MCP server.",
+      ],
+    };
+  }
+
+  const topPath = analysis.attackPaths[0];
+  const checkpointNames = analysis.minCut.checkpoints.map((c) => `"${c.serverName}"`).join(", ");
+
+  return {
+    mode: "deterministic_template",
+    headline: `${pathCount} Lethal Trifecta path(s) cut by ${cpCount} minimal human checkpoint(s).`,
+    executiveSummary: `BlastRadius detected ${pathCount} compositional attack chain(s) across ${analysis.servers.length} servers (Blast Radius Score: ${analysis.blastRadiusScore}/100, ${analysis.riskGrade}). Top chain: ${topPath?.title ?? "multi-server exfiltration"}. Placing human approval gates on ${checkpointNames} blocks 100% of lethal exfiltration paths while reducing human prompt fatigue by ${analysis.minCut.frictionReductionPct}%.`,
+    reviewerChecklist: analysis.minCut.checkpoints.map(
+      (cp) => `Gate "${cp.serverName}": ${cp.suggestedGateAction} (severs ${cp.pathsSevered} path(s)).`
+    ),
+  };
+}
+
+/**
+ * Generates an executive summary and reviewer checklist.
+ * Uses Gemini 2.5 Flash only when GEMINI_API_KEY is configured; otherwise returns
+ * a deterministic template with honest mode provenance.
+ */
+export async function generateRiskNarrative(
+  analysis: BlastRadiusAnalysis
+): Promise<NarrativeSummary> {
+  const fallback = buildDeterministicNarrative(analysis);
+  const { geminiApiKey, geminiModel } = getEnv();
+
+  if (!geminiApiKey) {
+    return fallback;
+  }
+
+  const prompt = [
+    "You are an AI security architect summarizing a Multi-MCP Lethal Trifecta analysis.",
+    "Write a concise 2-sentence executive summary (no markdown headings, no bullet lists).",
+    `Servers: ${analysis.servers.map((s) => `${s.name} [${s.roles.join(",")}]`).join("; ")}`,
+    `Lethal paths: ${analysis.attackPaths.length}, Score: ${analysis.blastRadiusScore}/100 (${analysis.riskGrade})`,
+    `Min-Cut checkpoints: ${analysis.minCut.checkpoints.map((c) => c.serverName).join(", ") || "none"}`,
+    `Friction reduction: ${analysis.minCut.frictionReductionPct}%`,
+  ].join("\n");
+
+  try {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2, maxOutputTokens: 220 },
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!res.ok) return fallback;
+    const data = (await res.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!text) return fallback;
+
+    return {
+      ...fallback,
+      mode: "gemini_live",
+      executiveSummary: text,
+    };
+  } catch {
+    return fallback;
+  }
+}

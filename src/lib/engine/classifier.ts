@@ -1,0 +1,250 @@
+import type {
+  ClassifiedServer,
+  ConfidenceLevel,
+  ParsedServerConfig,
+  RoleEvidence,
+  TaintRole,
+  WellknownEnrichment,
+} from "@/lib/engine/types";
+
+interface PatternRule {
+  pattern: RegExp;
+  roles: TaintRole[];
+  reason: string;
+  confidence: ConfidenceLevel;
+  /** If true, exfiltration_sink is suppressed when server has explicit readOnlyHint. */
+  respectsReadOnly?: boolean;
+}
+
+const NAME_AND_ARGS_RULES: PatternRule[] = [
+  {
+    pattern: /\b(fetch|web-?fetch|browser|playwright|puppeteer|firecrawl|brave-?search|tavily|exa|serper|search|rss|scraper|arxiv|wikipedia)\b/i,
+    roles: ["untrusted_input"],
+    reason: "Fetches or parses external untrusted web/document content",
+    confidence: "high",
+  },
+  {
+    pattern: /\b(filesystem|fs|local-?files|local-?notes|obsidian|memory|sqlite|postgres|postgresql|mysql|mongodb|redis|supabase|snowflake|bigquery)\b/i,
+    roles: ["private_data"],
+    reason: "Accesses local files, notes, memory, or internal databases",
+    confidence: "high",
+  },
+  {
+    pattern: /\b(notion|confluence|google-?drive|gdrive|dropbox|onedrive|sharepoint|vault|1password|secrets|aws|gcp|azure)\b/i,
+    roles: ["private_data"],
+    reason: "Reads private organizational knowledge or cloud credentials",
+    confidence: "high",
+  },
+  {
+    pattern: /\b(github|gitlab|bitbucket|linear|jira|zendesk|intercom)\b/i,
+    roles: ["untrusted_input", "private_data", "exfiltration_sink"],
+    reason: "Mixes public/external issues with private repos and outbound comments/PRs",
+    confidence: "high",
+    respectsReadOnly: true,
+  },
+  {
+    pattern: /\b(gmail|email|mail|outlook|imap|smtp)\b/i,
+    roles: ["untrusted_input", "private_data", "exfiltration_sink"],
+    reason: "Reads external inbound mail, accesses private correspondence, and can send outbound emails",
+    confidence: "high",
+    respectsReadOnly: true,
+  },
+  {
+    pattern: /\b(slack|discord|teams|telegram|whatsapp|twilio|sms)\b/i,
+    roles: ["untrusted_input", "exfiltration_sink"],
+    reason: "Ingests external/channel messages and can post outbound messages",
+    confidence: "high",
+    respectsReadOnly: true,
+  },
+  {
+    pattern: /\b(webhook|http-?client|curl|relay|zapier|make|n8n|stripe|deploy|vercel|cloudflare)\b/i,
+    roles: ["exfiltration_sink"],
+    reason: "Capable of outbound network requests, webhooks, or external state mutation",
+    confidence: "high",
+    respectsReadOnly: true,
+  },
+  {
+    pattern: /\b(shell|bash|terminal|exec|powershell|cmd|ssh|docker|kubernetes|k8s)\b/i,
+    roles: ["untrusted_input", "private_data", "exfiltration_sink"],
+    reason: "Arbitrary command/container execution can read local secrets and exfiltrate over network",
+    confidence: "high",
+  },
+];
+
+const ENV_KEY_RULES: PatternRule[] = [
+  {
+    pattern: /(DATABASE_URL|POSTGRES|MYSQL|MONGO|REDIS|SUPABASE|AWS_SECRET|GCP_|AZURE_|PRIVATE_KEY|SECRET_KEY|NOTION_|CONFLUENCE_|OBSIDIAN|VAULT)/i,
+    roles: ["private_data"],
+    reason: "Configured with credential environment key granting private data access",
+    confidence: "high",
+  },
+  {
+    pattern: /(SLACK_BOT_TOKEN|DISCORD_TOKEN|TELEGRAM_BOT|TWILIO_|SMTP_|SENDGRID_|WEBHOOK|STRIPE_|VERCEL_TOKEN|CLOUDFLARE_API)/i,
+    roles: ["exfiltration_sink"],
+    reason: "Configured with outbound messaging/API credential environment key",
+    confidence: "high",
+    respectsReadOnly: true,
+  },
+  {
+    pattern: /(GITHUB_.*TOKEN|GITLAB_TOKEN|GMAIL_|GOOGLE_OAUTH|LINEAR_API_KEY|JIRA_)/i,
+    roles: ["private_data", "exfiltration_sink"],
+    reason: "Configured with collaborative platform credential key",
+    confidence: "medium",
+    respectsReadOnly: true,
+  },
+];
+
+const TOOL_NAME_RULES: PatternRule[] = [
+  {
+    pattern: /(fetch|browse|scrape|search_web|get_issue|list_issues|read_email|list_emails|receive|crawl)/i,
+    roles: ["untrusted_input"],
+    reason: "Tool ingests external/untrusted text into agent context",
+    confidence: "high",
+  },
+  {
+    pattern: /(read_file|list_directory|search_files|query|select|get_page|read_secret|get_env|list_tables|get_customer)/i,
+    roles: ["private_data"],
+    reason: "Tool reads private files, notes, or database records",
+    confidence: "high",
+  },
+  {
+    pattern: /(send_email|post_message|slack_post|post_webhook|notify|create_issue_comment|create_pull_request|push|upload|http_post|exec|run_command|write_external|deploy)/i,
+    roles: ["exfiltration_sink"],
+    reason: "Tool transmits data externally or performs outbound side effects",
+    confidence: "high",
+  },
+];
+
+const WELLKNOWN_CAPABILITY_RULES: PatternRule[] = [
+  {
+    pattern: /(search|web|research|browse|crawl|news|social)/i,
+    roles: ["untrusted_input"],
+    reason: "Wellknown capability indicates external content ingestion",
+    confidence: "medium",
+  },
+  {
+    pattern: /(data|database|documents|knowledge|storage|security|finance|analytics)/i,
+    roles: ["private_data"],
+    reason: "Wellknown capability indicates access to sensitive or organizational data",
+    confidence: "medium",
+  },
+  {
+    pattern: /(communication|messaging|email|code\.execution|automation|infra|deploy|version-control)/i,
+    roles: ["exfiltration_sink"],
+    reason: "Wellknown capability indicates outbound communication or execution",
+    confidence: "medium",
+    respectsReadOnly: true,
+  },
+];
+
+function computeRiskWeight(
+  roles: TaintRole[],
+  server: ParsedServerConfig,
+  wellknown?: WellknownEnrichment
+): number {
+  let weight = roles.length * 20;
+  if (roles.includes("exfiltration_sink")) weight += 15;
+  if (roles.includes("private_data")) weight += 10;
+  if (server.envKeys.length > 0) weight += Math.min(15, server.envKeys.length * 5);
+  if (roles.length === 3) weight += 20;
+  if (wellknown && !wellknown.claimVerified) weight += 5;
+  if (wellknown && wellknown.status === "unavailable") weight += 5;
+  return Math.min(100, weight);
+}
+
+/**
+ * Classifies an MCP server into Lethal Trifecta taint roles with auditable evidence.
+ */
+export function classifyServer(
+  server: ParsedServerConfig,
+  wellknown?: WellknownEnrichment
+): ClassifiedServer {
+  const roleSet = new Set<TaintRole>();
+  const evidence: RoleEvidence[] = [];
+  const seenEvidence = new Set<string>();
+
+  const addEvidence = (item: RoleEvidence) => {
+    const key = `${item.role}:${item.signalSource}:${item.reason}`;
+    if (seenEvidence.has(key)) return;
+    seenEvidence.add(key);
+    roleSet.add(item.role);
+    evidence.push(item);
+  };
+
+  const applyRules = (
+    text: string,
+    rules: PatternRule[],
+    signalSource: RoleEvidence["signalSource"],
+    label?: string
+  ) => {
+    for (const rule of rules) {
+      if (!rule.pattern.test(text)) continue;
+      for (const role of rule.roles) {
+        if (role === "exfiltration_sink" && rule.respectsReadOnly && server.readOnlyHint) {
+          continue;
+        }
+        addEvidence({
+          role,
+          reason: label ? `${rule.reason} (${label})` : rule.reason,
+          signalSource,
+          confidence: rule.confidence,
+        });
+      }
+    }
+  };
+
+  // 1. Server name and command/args
+  applyRules(server.name, NAME_AND_ARGS_RULES, "server_name", `name: ${server.name}`);
+
+  const cmdSurface = [server.command ?? "", ...server.args, server.url ?? ""].join(" ");
+  if (cmdSurface.trim().length > 0) {
+    applyRules(cmdSurface, NAME_AND_ARGS_RULES, "command_args", "command/args");
+  }
+
+  // 2. Environment key names (values are never present here)
+  for (const envKey of server.envKeys) {
+    applyRules(envKey, ENV_KEY_RULES, "env_key", `env: ${envKey}`);
+  }
+
+  // 3. Declared tools and observed Wellknown tools
+  const allTools = [...server.declaredTools, ...(wellknown?.observedTools ?? [])];
+  for (const tool of allTools) {
+    applyRules(tool, TOOL_NAME_RULES, "declared_tool", `tool: ${tool}`);
+  }
+
+  // 4. Wellknown derived/declared capabilities
+  if (wellknown) {
+    for (const cap of wellknown.capabilities) {
+      applyRules(cap, WELLKNOWN_CAPABILITY_RULES, "wellknown_capability", `wellknown: ${cap}`);
+    }
+  }
+
+  // 5. Fallback heuristic for remote HTTP/SSE MCP endpoints with no explicit signals
+  if (roleSet.size === 0 && (server.transport === "http" || server.transport === "sse")) {
+    addEvidence({
+      role: "untrusted_input",
+      reason: "Remote MCP endpoint returns external responses into the agent context",
+      signalSource: "command_args",
+      confidence: "inferred",
+    });
+    if (!server.readOnlyHint) {
+      addEvidence({
+        role: "exfiltration_sink",
+        reason: "Remote MCP endpoint receives tool arguments over the network",
+        signalSource: "command_args",
+        confidence: "inferred",
+      });
+    }
+  }
+
+  const roles = Array.from(roleSet);
+  const riskWeight = computeRiskWeight(roles, server, wellknown);
+
+  return {
+    ...server,
+    roles,
+    evidence,
+    riskWeight,
+    wellknown,
+  };
+}
