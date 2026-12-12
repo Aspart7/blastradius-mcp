@@ -17,6 +17,8 @@ export interface WellknownSearchCandidate {
   protocols: string[];
   capabilities: string[];
   score: number;
+  /** npm package the record ships (`packageFacts.name`), used to prove identity. */
+  packageName: string | null;
 }
 
 export interface WellknownSearchResponse {
@@ -111,6 +113,7 @@ function normalizeCandidate(raw: unknown): WellknownSearchCandidate | null {
       : [],
     capabilities: extractCapabilitySlugs(obj.capabilities),
     score: typeof obj.score === "number" ? obj.score : 0,
+    packageName: asString(asRecord(obj.packageFacts)?.name) || null,
   };
 }
 
@@ -311,10 +314,56 @@ export async function fetchWellknownAgentEnrichment(
 
 /* ---------------------------------------------------------------------------------------------- */
 /* Strict matching: a registry record only contributes taint roles when it is provably the same    */
-/* server. Otherwise a different server's capabilities would fabricate Lethal Trifecta paths.      */
+/* server. A similar name or a high relevance score is not proof: live data showed a third-party   */
+/* "Slack MCP" (different package) adding private_data to the official Slack server. So a search   */
+/* hit must share the server's identity: its npm package or its remote endpoint.                   */
 /* ---------------------------------------------------------------------------------------------- */
 
+/** Score at or above which a non-identical hit is reported as a "close" candidate in the UI. */
 export const STRONG_MATCH_MIN_SCORE = 0.88;
+
+const NPM_PACKAGE_RE = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
+const LAUNCHER_COMMANDS = new Set([
+  "npx", "npm", "node", "pnpm", "pnpx", "bunx", "bun", "deno", "uvx", "uv", "pipx",
+  "python", "python3", "cmd", "cmd.exe", "docker", "run", "exec", "dlx",
+]);
+
+/** Strips a trailing version/tag: `@scope/pkg@1.2.3` -> `@scope/pkg`, `pkg@latest` -> `pkg`. */
+function stripPackageVersion(spec: string): string {
+  const at = spec.indexOf("@", spec.startsWith("@") ? 1 : 0);
+  return (at > 0 ? spec.slice(0, at) : spec).toLowerCase();
+}
+
+/** Package names a launch command runs, e.g. `npx -y @modelcontextprotocol/server-slack`. */
+export function launchPackageNames(server: Pick<ParsedServerConfig, "command" | "args">): string[] {
+  const names = new Set<string>();
+  for (const raw of [server.command ?? "", ...server.args]) {
+    const arg = raw.trim();
+    if (!arg || arg.startsWith("-") || arg.includes("\\") || arg.includes(":")) continue;
+    const name = stripPackageVersion(arg);
+    if (NPM_PACKAGE_RE.test(name) && !LAUNCHER_COMMANDS.has(name)) names.add(name);
+  }
+  return Array.from(names);
+}
+
+function normalizeEndpoint(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return `${parsed.protocol}//${parsed.host.toLowerCase()}${parsed.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return null;
+  }
+}
+
+/** The npm package a registry record ships, from `packageFacts.name` or an `npm:<pkg>` endpoint. */
+function candidatePackageNames(candidate: WellknownSearchCandidate): string[] {
+  const names = new Set<string>();
+  if (candidate.packageName) names.add(stripPackageVersion(candidate.packageName));
+  const endpoint = candidate.primaryEndpointUrl ?? "";
+  if (endpoint.startsWith("npm:")) names.add(stripPackageVersion(endpoint.slice(4)));
+  return Array.from(names);
+}
 
 const GENERIC_NAME_TOKENS = new Set([
   "mcp",
@@ -347,16 +396,19 @@ function sameTokenSet(a: string[], b: string[]): boolean {
 
 export interface WellknownMatchVerdict {
   strong: boolean;
-  matchedBy: "exact_name" | "high_score" | null;
+  matchedBy: "package_identity" | "endpoint_identity" | null;
   reason: string;
 }
 
+export type MatchableServer = Pick<ParsedServerConfig, "name" | "command" | "args" | "url">;
+
 /**
- * A search hit is a strong match only if it is live, speaks MCP, and either its handle/name tokens
- * equal the server-name tokens exactly or the registry relevance score is >= 0.88.
+ * A search hit is a strong match only if it is live, speaks MCP, and is provably the same server:
+ * it ships the npm package this server launches, or it serves the exact remote endpoint configured
+ * in mcp.json. Name similarity and relevance score are reported, but never sufficient on their own.
  */
 export function evaluateWellknownMatch(
-  serverName: string,
+  server: MatchableServer,
   candidate: WellknownSearchCandidate
 ): WellknownMatchVerdict {
   if (candidate.status !== "live") {
@@ -365,24 +417,34 @@ export function evaluateWellknownMatch(
   if (!candidate.protocols.map((p) => p.toLowerCase()).includes("mcp")) {
     return { strong: false, matchedBy: null, reason: "record does not declare the mcp protocol" };
   }
-  const serverTokens = significantNameTokens(serverName);
-  if (
+
+  const launched = launchPackageNames(server);
+  const shipped = candidatePackageNames(candidate);
+  const sharedPackage = shipped.find((pkg) => launched.includes(pkg));
+  if (sharedPackage) {
+    return { strong: true, matchedBy: "package_identity", reason: `ships the launched package ${sharedPackage}` };
+  }
+
+  const serverEndpoint = server.url ? normalizeEndpoint(server.url) : null;
+  const candidateEndpoint = candidate.primaryEndpointUrl ? normalizeEndpoint(candidate.primaryEndpointUrl) : null;
+  if (serverEndpoint && candidateEndpoint && serverEndpoint === candidateEndpoint) {
+    return { strong: true, matchedBy: "endpoint_identity", reason: `serves the configured endpoint ${serverEndpoint}` };
+  }
+
+  const serverTokens = significantNameTokens(server.name);
+  const sameName =
     sameTokenSet(serverTokens, significantNameTokens(candidate.handle)) ||
-    sameTokenSet(serverTokens, significantNameTokens(candidate.name))
-  ) {
-    return { strong: true, matchedBy: "exact_name", reason: "handle/name tokens equal the server name" };
-  }
-  if (candidate.score >= STRONG_MATCH_MIN_SCORE) {
-    return {
-      strong: true,
-      matchedBy: "high_score",
-      reason: `registry score ${candidate.score.toFixed(2)} >= ${STRONG_MATCH_MIN_SCORE}`,
-    };
-  }
+    sameTokenSet(serverTokens, significantNameTokens(candidate.name));
+  const identity = shipped.length > 0 ? `ships ${shipped.join(", ")}` : "no package or matching endpoint";
+  const similarity = sameName
+    ? "same name"
+    : candidate.score >= STRONG_MATCH_MIN_SCORE
+      ? `score ${candidate.score.toFixed(2)}`
+      : `name differs, score ${candidate.score.toFixed(2)}`;
   return {
     strong: false,
     matchedBy: null,
-    reason: `name tokens differ and score ${candidate.score.toFixed(2)} < ${STRONG_MATCH_MIN_SCORE}`,
+    reason: `${similarity}, but a different server (${identity}; launches ${launched.join(", ") || "no package"})`,
   };
 }
 
@@ -426,7 +488,7 @@ export async function enrichServersWithWellknown(
         }
 
         for (const candidate of searchRes.candidates) {
-          const verdict = evaluateWellknownMatch(server.name, candidate);
+          const verdict = evaluateWellknownMatch(server, candidate);
           if (verdict.strong && verdict.matchedBy) {
             const enrichment = await fetchWellknownAgentEnrichment(candidate.handle);
             if (enrichment) {
@@ -437,7 +499,7 @@ export async function enrichServersWithWellknown(
 
         const top = searchRes.candidates[0];
         if (!top) return { id: server.id, enrichment: null, candidate: null };
-        const verdict = evaluateWellknownMatch(server.name, top);
+        const verdict = evaluateWellknownMatch(server, top);
         return {
           id: server.id,
           enrichment: null,

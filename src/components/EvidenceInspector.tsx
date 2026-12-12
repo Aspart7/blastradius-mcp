@@ -41,10 +41,10 @@ export function EvidenceInspector({
   const matchLabel =
     wk?.matchedBy === "explicit_handle"
       ? "explicit wellknownHandle"
-      : wk?.matchedBy === "exact_name"
-        ? "exact name match"
-        : wk?.matchedBy === "high_score"
-          ? "registry score ≥ 0.88"
+      : wk?.matchedBy === "package_identity"
+        ? "same npm package"
+        : wk?.matchedBy === "endpoint_identity"
+          ? "same remote endpoint"
           : null;
   const launch = server.url ?? [server.command, ...server.args].filter(Boolean).join(" ");
 

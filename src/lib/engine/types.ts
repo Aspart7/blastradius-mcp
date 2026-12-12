@@ -32,7 +32,7 @@ export interface WellknownEnrichment {
   /** Tools the publisher declared in the Wellknown record (`declared.tools`). */
   declaredTools?: string[];
   /** Why this record was trusted to contribute taint roles. */
-  matchedBy?: "explicit_handle" | "exact_name" | "high_score";
+  matchedBy?: "explicit_handle" | "package_identity" | "endpoint_identity";
   dataSource: "wellknown_live" | "local_catalog_fallback";
 }
 

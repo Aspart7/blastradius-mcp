@@ -59,9 +59,17 @@ function mockWellknownFetch(): void {
     if (url.includes("/api/v1/search")) {
       return new Response(
         JSON.stringify({
-          // Strict matching requires a live record that declares the mcp protocol.
+          // Strict matching requires a live MCP record that ships the server's launched package.
           results: [
-            { id: "ag_1", handle: "server-fetch", name: "Fetch MCP", status: "live", protocols: ["mcp"], score: 0.9 },
+            {
+              id: "ag_1",
+              handle: "server-fetch",
+              name: "Fetch MCP",
+              status: "live",
+              protocols: ["mcp"],
+              score: 0.9,
+              packageFacts: { name: "@modelcontextprotocol/server-fetch" },
+            },
           ],
         }),
         { status: 200 }

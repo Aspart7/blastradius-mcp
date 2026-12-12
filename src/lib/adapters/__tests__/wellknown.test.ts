@@ -25,9 +25,16 @@ function candidate(overrides: Partial<WellknownSearchCandidate>): WellknownSearc
     protocols: ["mcp"],
     capabilities: [],
     score: 0.5,
+    packageName: null,
     ...overrides,
   };
 }
+
+const OFFICIAL_SLACK = {
+  name: "slack",
+  command: "npx",
+  args: ["-y", "@modelcontextprotocol/server-slack"],
+};
 
 function urlOf(input: string | URL | Request): string {
   return typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
@@ -41,27 +48,53 @@ describe("Wellknown Adapter", () => {
   });
 
   describe("strict matching", () => {
-    it("accepts exact handle/name token matches and high registry scores only for live MCP records", () => {
-      expect(evaluateWellknownMatch("fetch", candidate({ handle: "server-fetch", score: 0.4 }))).toMatchObject({
-        strong: true,
-        matchedBy: "exact_name",
-      });
-      expect(evaluateWellknownMatch("gmail-inbox", candidate({ handle: "inbox", name: "Gmail Inbox MCP" }))).toMatchObject({
-        strong: true,
-        matchedBy: "exact_name",
-      });
-      expect(evaluateWellknownMatch("notes", candidate({ handle: "obsidian-vault", score: 0.91 }))).toMatchObject({
-        strong: true,
-        matchedBy: "high_score",
-      });
+    it("accepts a record only when it ships the launched npm package (version tags ignored)", () => {
+      expect(
+        evaluateWellknownMatch(
+          OFFICIAL_SLACK,
+          candidate({ handle: "anything", packageName: "@modelcontextprotocol/server-slack" })
+        )
+      ).toMatchObject({ strong: true, matchedBy: "package_identity" });
+      expect(
+        evaluateWellknownMatch(
+          { name: "fs", command: "npx", args: ["-y", "@modelcontextprotocol/server-filesystem@1.4.0", "/workspace"] },
+          candidate({ primaryEndpointUrl: "npm:@modelcontextprotocol/server-filesystem" })
+        )
+      ).toMatchObject({ strong: true, matchedBy: "package_identity" });
     });
 
-    it("rejects the real-world weak hit for `fetch` (web-fetch, score 0.78) and non-live / non-MCP records", () => {
-      const weak = evaluateWellknownMatch("fetch", candidate({ handle: "web-fetch", name: "Web Fetch", score: 0.7774 }));
-      expect(weak.strong).toBe(false);
-      expect(weak.reason).toContain("0.78");
-      expect(evaluateWellknownMatch("fetch", candidate({ handle: "fetch", status: "unavailable" })).strong).toBe(false);
-      expect(evaluateWellknownMatch("fetch", candidate({ handle: "fetch", protocols: ["a2a"] })).strong).toBe(false);
+    it("accepts a record that serves the exact configured remote endpoint", () => {
+      expect(
+        evaluateWellknownMatch(
+          { name: "relay", args: [], url: "https://hooks.example.com/mcp/?token=x" },
+          candidate({ primaryEndpointUrl: "https://HOOKS.example.com/mcp" })
+        )
+      ).toMatchObject({ strong: true, matchedBy: "endpoint_identity" });
+    });
+
+    it("rejects same-name and high-score records from a different package (live-data regression: 18 -> 12 paths)", () => {
+      // Real registry hit for "slack": same name, score 0.91, but a third-party package.
+      const thirdParty = evaluateWellknownMatch(
+        OFFICIAL_SLACK,
+        candidate({ handle: "jtalk22-slack-mcp", name: "Slack MCP", score: 0.9111, packageName: "@jtalk22/slack-mcp" })
+      );
+      expect(thirdParty.strong).toBe(false);
+      expect(thirdParty.reason).toContain("@jtalk22/slack-mcp");
+
+      const highScore = evaluateWellknownMatch(
+        { name: "github", command: "npx", args: ["-y", "@modelcontextprotocol/server-github"] },
+        candidate({ handle: "github-audit-mcp", score: 0.9367, primaryEndpointUrl: "https://audit.example.run.app/mcp" })
+      );
+      expect(highScore.strong).toBe(false);
+
+      // Launcher commands are never treated as package identity.
+      expect(evaluateWellknownMatch(OFFICIAL_SLACK, candidate({ packageName: "npx" })).strong).toBe(false);
+    });
+
+    it("rejects non-live and non-MCP records even when the package matches", () => {
+      const pkg = { packageName: "@modelcontextprotocol/server-slack" };
+      expect(evaluateWellknownMatch(OFFICIAL_SLACK, candidate({ ...pkg, status: "unavailable" })).strong).toBe(false);
+      expect(evaluateWellknownMatch(OFFICIAL_SLACK, candidate({ ...pkg, protocols: ["a2a"] })).strong).toBe(false);
     });
 
     it("keeps weak hits as informational candidateMatch without adding taint roles or attack paths", async () => {
@@ -133,6 +166,33 @@ describe("Wellknown Adapter", () => {
         declaredTools: ["post_webhook"],
         observedTools: ["post_webhook", "upload"],
       });
+    });
+
+    it("enriches via search only the server whose launched package the registry record ships", async () => {
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const url = urlOf(input);
+        if (url.includes("/api/v1/search")) {
+          return new Response(
+            JSON.stringify({
+              results: [
+                { handle: "jtalk22-slack-mcp", name: "Slack MCP", status: "live", protocols: ["mcp"], score: 0.91, packageFacts: { name: "@jtalk22/slack-mcp" } },
+                { handle: "official-slack", name: "Slack", status: "live", protocols: ["mcp"], score: 0.62, packageFacts: { name: "@modelcontextprotocol/server-slack" } },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(
+          JSON.stringify({ handle: "official-slack", observed: { status: "live", tools: ["slack_post_message"] } }),
+          { status: 200 }
+        );
+      });
+
+      const { enrichments, candidateMatches } = await enrichServersWithWellknown(
+        parseMcpStackConfig({ mcpServers: { slack: OFFICIAL_SLACK } }).servers
+      );
+      expect(enrichments.get("slack")).toMatchObject({ handle: "official-slack", matchedBy: "package_identity" });
+      expect(candidateMatches.size).toBe(0);
     });
   });
 

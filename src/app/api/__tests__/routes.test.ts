@@ -106,6 +106,7 @@ describe("M2 API Routes", () => {
                 protocols: ["mcp"],
                 capabilities: [{ slug: "web.fetch" }],
                 score: 0.9,
+                packageFacts: { name: "@modelcontextprotocol/server-fetch" },
               },
             ],
           }),
