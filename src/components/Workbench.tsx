@@ -19,6 +19,7 @@ import {
   type SimulateResponse,
   type WellknownSearchCandidate,
 } from "@/components/types";
+import { toolLevelFriction } from "@/lib/engine/claudeCode";
 import type { PresetStack } from "@/lib/engine/types";
 
 interface PreviousRun {
@@ -101,6 +102,7 @@ function KpiRow({ data, previous }: { data: AnalyzeResponse; previous: PreviousR
   const scoreDelta = previous ? analysis.blastRadiusScore - previous.score : 0;
   const pathDelta = previous ? analysis.totalAttackPaths - previous.paths : 0;
   const gates = minCut.checkpoints.length;
+  const toolLevel = toolLevelFriction(analysis);
 
   return (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -154,10 +156,17 @@ function KpiRow({ data, previous }: { data: AnalyzeResponse; previous: PreviousR
         accent={gates > 0 ? "gate" : "safe"}
         footer={
           gates > 0 ? (
-            <span>
-              vs {minCut.naivePromptCount} naive prompts ·{" "}
-              <span className="text-amber-300">{minCut.frictionReductionPct}% less alert fatigue</span>
-            </span>
+            toolLevel ? (
+              <span title="Claude Code permissions.ask rules generated from the Min-Cut, vs asking on every tool">
+                {toolLevel.asked} of {toolLevel.total} tools ask ·{" "}
+                <span className="text-amber-300">{toolLevel.reductionPct}% fewer prompts</span>
+              </span>
+            ) : (
+              <span>
+                vs {minCut.naivePromptCount} naive prompts ·{" "}
+                <span className="text-amber-300">{minCut.frictionReductionPct}% less alert fatigue</span>
+              </span>
+            )
           ) : (
             <span>no gate required</span>
           )

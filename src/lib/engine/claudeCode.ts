@@ -59,6 +59,26 @@ function toolsForRole(server: ClassifiedServer, role: TaintRole): string[] {
   return server.declaredTools.filter((tool) => classifyToolName(tool).includes(role));
 }
 
+export interface ToolLevelFriction {
+  asked: number;
+  total: number;
+  reductionPct: number;
+}
+
+/**
+ * Prompt friction at tool granularity: how many declared tools the exported ask rules gate, vs
+ * gating every tool. Null when a whole-server rule is involved or no tools are declared, because
+ * the tool count would then be a guess.
+ */
+export function toolLevelFriction(analysis: BlastRadiusAnalysis): ToolLevelFriction | null {
+  const exported = buildClaudeCodePermissions(analysis);
+  if (exported.gates.length === 0 || exported.gates.some((g) => g.tool === null)) return null;
+  const total = analysis.servers.reduce((sum, s) => sum + s.declaredTools.length, 0);
+  if (total === 0) return null;
+  const asked = exported.settings.permissions.ask.length;
+  return { asked, total, reductionPct: Math.round((1 - asked / total) * 100) };
+}
+
 export function buildClaudeCodePermissions(analysis: BlastRadiusAnalysis): ClaudeCodePermissionsExport {
   const serversById = new Map(analysis.servers.map((s) => [s.id, s]));
   const checkpointIds = new Set(analysis.minCut.checkpoints.map((cp) => cp.serverId));

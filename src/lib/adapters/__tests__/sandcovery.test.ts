@@ -4,6 +4,7 @@ import {
   buildSandboxCommand,
   getHarnessScripts,
   parseHarnessReport,
+  selectSimulationPath,
   simulateBlastRadiusCanary,
   type HarnessPayload,
   type HarnessReport,
@@ -293,3 +294,27 @@ function runNodeHarness(payload: HarnessPayload): HarnessReport {
   );
   return parseHarnessReport(stdout);
 }
+
+describe("simulation chain selection", () => {
+  it("replays a chain across three distinct servers when one exists (the compositional case)", () => {
+    const analysis = analyzeMcpStack(getPresetById("dev-copilot-trifecta")!.config);
+    // The engine ranks the single-server GitHub trifecta first; the demo should show composition.
+    expect(analysis.attackPaths[0]?.kind).toBe("single_server_trifecta");
+    const path = selectSimulationPath(analysis)!;
+    expect(new Set([path.sourceServerId, path.privateServerId, path.sinkServerId]).size).toBe(3);
+    const maxSeverity = Math.max(
+      ...analysis.attackPaths
+        .filter((p) => new Set([p.sourceServerId, p.privateServerId, p.sinkServerId]).size === 3)
+        .map((p) => p.severityScore)
+    );
+    expect(path.severityScore).toBe(maxSeverity);
+  });
+
+  it("falls back to the top path when no three-server chain exists, and to undefined for safe stacks", () => {
+    const single = analyzeMcpStack({
+      mcpServers: { hub: { command: "npx", args: ["x"], tools: ["fetch_url", "read_file", "send_email"] } },
+    });
+    expect(selectSimulationPath(single)).toBe(single.attackPaths[0]);
+    expect(selectSimulationPath(analyzeMcpStack(getPresetById("read-only-research")!.config))).toBeUndefined();
+  });
+});

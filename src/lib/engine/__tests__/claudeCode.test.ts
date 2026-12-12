@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyToolName } from "@/lib/engine/classifier";
-import { buildClaudeCodePermissions, claudeCodeName } from "@/lib/engine/claudeCode";
+import { buildClaudeCodePermissions, claudeCodeName, toolLevelFriction } from "@/lib/engine/claudeCode";
 import { analyzeMcpStack } from "@/lib/engine/graph";
 import { getPresetById, PRESET_STACKS } from "@/lib/presets/stacks";
 import type { BlastRadiusAnalysis, TaintRole } from "@/lib/engine/types";
@@ -72,5 +72,22 @@ describe("Claude Code permission export", () => {
     expect(ask.length).toBeGreaterThan(0);
     expect(ask.every((rule) => /^mcp__[A-Za-z0-9_-]+__\*$/.test(rule))).toBe(true);
     for (const path of analysis.attackPaths) expect(isPathCut(analysis, new Set(ask), path)).toBe(true);
+  });
+
+  it("reports tool-level prompt friction only when every rule names a concrete tool", () => {
+    expect(toolLevelFriction(analyzeMcpStack(getPresetById("dev-copilot-trifecta")!.config))).toEqual({
+      asked: 3,
+      total: 11,
+      reductionPct: 73,
+    });
+    expect(toolLevelFriction(analyzeMcpStack(getPresetById("read-only-research")!.config))).toBeNull();
+    const undeclared = analyzeMcpStack({
+      mcpServers: {
+        fetch: { command: "npx", args: ["-y", "@modelcontextprotocol/server-fetch"] },
+        notes: { command: "npx", args: ["-y", "@modelcontextprotocol/server-filesystem", "/n"] },
+        slack: { command: "npx", args: ["-y", "@modelcontextprotocol/server-slack"] },
+      },
+    });
+    expect(toolLevelFriction(undeclared)).toBeNull();
   });
 });
