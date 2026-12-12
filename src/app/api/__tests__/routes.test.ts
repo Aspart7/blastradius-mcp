@@ -4,10 +4,48 @@ import { POST as simulatePost } from "@/app/api/simulate/route";
 import { GET as searchGet } from "@/app/api/wellknown/search/route";
 import { clearWellknownCache } from "@/lib/adapters/wellknown";
 import { PRESET_STACKS } from "@/lib/presets/stacks";
+import { resetLiveSandboxRateLimiter } from "@/lib/security/rateLimit";
+
+function liveSandcoveryFetchMock() {
+  return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    if (init?.method === "DELETE") return new Response(JSON.stringify({ deleted: true }), { status: 200 });
+    if (url.endsWith("/exec")) {
+      return new Response(
+        JSON.stringify({
+          exit_code: 0,
+          stdout: JSON.stringify({
+            runtime: "node",
+            collectorPort: 40001,
+            beforeLeaked: true,
+            afterLeaked: false,
+            blockedByCheckpoint: "slack",
+            beforeHttpRequests: 1,
+            beforeBytesExfiltrated: 37,
+            afterHttpRequests: 0,
+            afterBytesExfiltrated: 0,
+          }),
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response(JSON.stringify({ id: "sbx_rl", provider: "e2b" }), { status: 201 });
+  });
+}
+
+function simulateRequest(ip: string) {
+  const preset = PRESET_STACKS[0]!;
+  return new Request("http://localhost/api/simulate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
+    body: JSON.stringify({ stackId: preset.id, rawConfig: preset.config }),
+  });
+}
 
 describe("M2 API Routes", () => {
   afterEach(() => {
     clearWellknownCache();
+    resetLiveSandboxRateLimiter();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
@@ -198,6 +236,45 @@ describe("M2 API Routes", () => {
       })
     );
     expect(badRes.status).toBe(400);
+  });
+
+  it("POST /api/simulate rate-limits live Sandcovery runs per IP and degrades to an honest fallback (never 5xx)", async () => {
+    vi.stubEnv("SANDCOVERY_API_KEY", "ak_test_dummy_key");
+    const fetchSpy = liveSandcoveryFetchMock();
+
+    const first = (await (await simulatePost(simulateRequest("203.0.113.10"))).json()) as {
+      receipt: { executionMode: string; sandboxProof: { runtime: string; beforeHttpRequests: number | null } };
+    };
+    expect(first.receipt.executionMode).toBe("sandcovery_live");
+    expect(first.receipt.sandboxProof).toMatchObject({ runtime: "node", beforeHttpRequests: 1 });
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+
+    const secondRes = await simulatePost(simulateRequest("203.0.113.10"));
+    expect(secondRes.status).toBe(200);
+    const second = (await secondRes.json()) as {
+      receipt: {
+        executionMode: string;
+        after: { canaryLeaked: boolean };
+        sandboxProof: {
+          runtime: string;
+          fallbackReason?: string;
+          rateLimited?: { reason: string; retryAfterSeconds: number };
+        };
+      };
+    };
+    expect(second.receipt.executionMode).toBe("deterministic_fallback");
+    expect(second.receipt.sandboxProof.runtime).toBe("local_state_machine");
+    expect(second.receipt.sandboxProof.rateLimited?.reason).toBe("cooldown");
+    expect(second.receipt.sandboxProof.rateLimited?.retryAfterSeconds).toBeGreaterThan(0);
+    expect(second.receipt.sandboxProof.fallbackReason).toContain("retryAfterSeconds=");
+    expect(second.receipt.after.canaryLeaked).toBe(false);
+    expect(fetchSpy).toHaveBeenCalledTimes(3); // no new sandbox was created
+
+    // A different client IP is not blocked by someone else's cooldown.
+    const other = (await (await simulatePost(simulateRequest("198.51.100.20"))).json()) as {
+      receipt: { executionMode: string };
+    };
+    expect(other.receipt.executionMode).toBe("sandcovery_live");
   });
 
   it("POST /api/analyze does not let a weak Wellknown hit fabricate paths (12, not 24)", async () => {

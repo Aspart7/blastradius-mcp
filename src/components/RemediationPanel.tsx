@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowLeftRight, CheckCircle2, FileJson, Fingerprint } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeftRight, CheckCircle2, FileJson, Fingerprint, GitPullRequest } from "lucide-react";
+import { useEffect, useState } from "react";
+import { buildCiWorkflowYaml, CI_WORKFLOW_PATH } from "@/components/ciWorkflow";
 import { CopyButton, DownloadButton, Pill, SectionTitle } from "@/components/ui";
 import type { AnalyzeResponse, WellknownSearchCandidate } from "@/components/types";
 
-type ExportTab = "policy" | "receipt";
+type ExportTab = "policy" | "receipt" | "ci";
 
 export function RemediationPanel({
   data,
@@ -17,13 +18,24 @@ export function RemediationPanel({
   onSwap: (forServerName: string, candidate: WellknownSearchCandidate) => void;
 }) {
   const [tab, setTab] = useState<ExportTab>("policy");
+  const [origin, setOrigin] = useState("https://your-blastradius.vercel.app");
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
   const { narrative, saferAlternatives, policy, trustReceipt, analysis } = data;
+  // Fail future PRs that score at or above today's level (floor 40 so safe stacks don't fail on noise).
+  const ciThreshold = Math.max(40, analysis.blastRadiusScore);
+  const ciYaml = tab === "ci" ? buildCiWorkflowYaml(origin, ciThreshold) : "";
   const exportData = tab === "policy" ? policy : trustReceipt;
-  const exportText = JSON.stringify(exportData, null, 2);
+  const exportText = tab === "ci" ? ciYaml : JSON.stringify(exportData, null, 2);
   const filename =
     tab === "policy"
       ? `blastradius-policy-${analysis.stackId}.json`
       : `blastradius-trust-receipt-${analysis.stackId}.json`;
+  const tabClass = (active: boolean) =>
+    `inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[12px] font-medium transition ${
+      active ? "bg-panel-raised text-ink ring-1 ring-line-strong" : "text-ink-muted hover:text-ink"
+    }`;
 
   return (
     <section className="panel flex flex-col gap-4 p-4">
@@ -35,7 +47,9 @@ export function RemediationPanel({
             <p className="eyebrow !text-ink-muted">Executive brief</p>
             {narrative ? (
               <Pill tone={narrative.mode === "gemini_live" ? "safe" : "neutral"}>
-                {narrative.mode === "gemini_live" ? "● gemini_live" : "deterministic_template"}
+                {narrative.mode === "gemini_live"
+                  ? "● gemini_live"
+                  : `deterministic_template${narrative.fallbackReason ? ` · ${narrative.fallbackReason}` : ""}`}
               </Pill>
             ) : (
               <Pill>disabled</Pill>
@@ -134,9 +148,7 @@ export function RemediationPanel({
               role="tab"
               aria-selected={tab === "policy"}
               onClick={() => setTab("policy")}
-              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[12px] font-medium transition ${
-                tab === "policy" ? "bg-panel-raised text-ink ring-1 ring-line-strong" : "text-ink-muted hover:text-ink"
-              }`}
+              className={tabClass(tab === "policy")}
             >
               <FileJson className="size-3.5" /> Human Oversight Policy JSON
             </button>
@@ -145,21 +157,34 @@ export function RemediationPanel({
               role="tab"
               aria-selected={tab === "receipt"}
               onClick={() => setTab("receipt")}
-              className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[12px] font-medium transition ${
-                tab === "receipt" ? "bg-panel-raised text-ink ring-1 ring-line-strong" : "text-ink-muted hover:text-ink"
-              }`}
+              className={tabClass(tab === "receipt")}
             >
               <Fingerprint className="size-3.5" /> SHA-256 Trust Receipt
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "ci"}
+              onClick={() => setTab("ci")}
+              className={tabClass(tab === "ci")}
+            >
+              <GitPullRequest className="size-3.5" /> CI Gate (GitHub Action YAML)
             </button>
           </div>
           <div className="flex items-center gap-1.5">
             <CopyButton text={exportText} />
-            <DownloadButton filename={filename} data={exportData} />
+            {tab !== "ci" && <DownloadButton filename={filename} data={exportData} />}
           </div>
         </div>
         {tab === "receipt" && (
           <p className="truncate font-mono text-[11px] text-ink-muted">
             sha256 <span className="text-emerald-400">{trustReceipt.receiptHash}</span>
+          </p>
+        )}
+        {tab === "ci" && (
+          <p className="font-mono text-[11px] text-ink-muted">
+            save as <span className="text-emerald-400">{CI_WORKFLOW_PATH}</span> · fails PRs whose MCP stack scores ≥{" "}
+            {ciThreshold} · env values are redacted with jq before upload
           </p>
         )}
         <pre className="scroll-thin max-h-72 overflow-auto rounded-lg border border-line bg-[#04060a] p-3 font-mono text-[11.5px] leading-relaxed text-ink-muted">

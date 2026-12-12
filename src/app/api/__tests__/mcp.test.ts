@@ -6,6 +6,7 @@ import { DELETE as mcpDelete, GET as mcpGet, POST as mcpPost } from "@/app/api/m
 import { clearWellknownCache } from "@/lib/adapters/wellknown";
 import { MCP_TOOL_NAMES } from "@/lib/mcp/server";
 import { PRESET_STACKS } from "@/lib/presets/stacks";
+import { resetLiveSandboxRateLimiter } from "@/lib/security/rateLimit";
 
 const MCP_URL = "http://localhost/api/mcp";
 const JSON_RPC_HEADERS = {
@@ -115,6 +116,7 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
     await client?.close();
     client = null;
     clearWellknownCache();
+    resetLiveSandboxRateLimiter();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
@@ -288,6 +290,41 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
     expect(data.receipt.sandboxProof.sandboxId).toBeNull();
     expect(data.receipt.sandboxProof.fallbackReason).toMatch(/SANDCOVERY_API_KEY/);
     expect(data.summary.checkpointCount).toBeGreaterThan(0);
+  });
+
+  it("simulate_blast_radius rate-limits live Sandcovery runs and falls back honestly with retryAfterSeconds", async () => {
+    vi.stubEnv("SANDCOVERY_API_KEY", "ak_test_dummy_key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (init?.method === "DELETE") return new Response("{}", { status: 200 });
+      if (url.endsWith("/exec")) {
+        return new Response(
+          JSON.stringify({
+            exit_code: 0,
+            stdout: JSON.stringify({ runtime: "node", collectorPort: 1, beforeLeaked: true, afterLeaked: false, blockedByCheckpoint: "slack", beforeHttpRequests: 1, beforeBytesExfiltrated: 37, afterHttpRequests: 0, afterBytesExfiltrated: 0 }),
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ id: "sbx_mcp", provider: "e2b" }), { status: 201 });
+    });
+
+    client = await connectClient();
+    const first = parseToolJson(
+      await client.callTool({ name: "simulate_blast_radius", arguments: { presetId: PRESET_STACKS[0]!.id } })
+    ) as { receipt: { executionMode: string } };
+    expect(first.receipt.executionMode).toBe("sandcovery_live");
+    const sandboxCalls = fetchSpy.mock.calls.length;
+
+    const second = parseToolJson(
+      await client.callTool({ name: "simulate_blast_radius", arguments: { presetId: PRESET_STACKS[0]!.id } })
+    ) as {
+      receipt: { executionMode: string; sandboxProof: { rateLimited?: { retryAfterSeconds: number }; fallbackReason?: string } };
+    };
+    expect(second.receipt.executionMode).toBe("deterministic_fallback");
+    expect(second.receipt.sandboxProof.rateLimited?.retryAfterSeconds).toBeGreaterThan(0);
+    expect(second.receipt.sandboxProof.fallbackReason).toContain("cooldown");
+    expect(fetchSpy.mock.calls.length).toBe(sandboxCalls);
   });
 
   it("find_safer_mcp_alternatives returns live Wellknown candidates and degrades honestly on outage", async () => {

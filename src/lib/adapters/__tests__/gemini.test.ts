@@ -16,6 +16,7 @@ describe("Gemini Risk Narrative Adapter", () => {
 
     const narrative = await generateRiskNarrative(analysis);
     expect(narrative.mode).toBe("deterministic_template");
+    expect(narrative.fallbackReason).toBe("unset");
     expect(narrative.headline).toContain(`${analysis.totalAttackPaths}`);
     expect(narrative.reviewerChecklist.length).toBe(analysis.minCut.checkpoints.length);
   });
@@ -58,6 +59,7 @@ describe("Gemini Risk Narrative Adapter", () => {
     const narrative = await generateRiskNarrative(analysis);
 
     expect(narrative.mode).toBe("gemini_live");
+    expect(narrative.fallbackReason).toBeUndefined();
     expect(narrative.executiveSummary).toContain("multi-server exfiltration chains");
 
     const [url, init] = fetchSpy.mock.calls[0] ?? [];
@@ -78,6 +80,23 @@ describe("Gemini Risk Narrative Adapter", () => {
     const narrative = await generateRiskNarrative(analysis);
 
     expect(narrative.mode).toBe("deterministic_template");
+    expect(narrative.fallbackReason).toBe("http_429");
     expect(narrative.executiveSummary).toContain("BlastRadius detected");
+  });
+
+  it("reports network_unreachable / timeout without leaking the key", async () => {
+    const key = "AIzaSy_DUMMY_NETWORK";
+    vi.stubEnv("GEMINI_API_KEY", key);
+    const analysis = analyzeMcpStack(getPresetById("dev-copilot-trifecta")!.config);
+
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new TypeError("fetch failed"));
+    const offline = await generateRiskNarrative(analysis);
+    expect(offline.fallbackReason).toBe("network_unreachable");
+    expect(JSON.stringify(offline)).not.toContain(key);
+
+    const timeoutError = new Error("timed out");
+    timeoutError.name = "TimeoutError";
+    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(timeoutError);
+    expect((await generateRiskNarrative(analysis)).fallbackReason).toBe("timeout");
   });
 });

@@ -6,6 +6,18 @@ export interface NarrativeSummary {
   headline: string;
   executiveSummary: string;
   reviewerChecklist: string[];
+  /**
+   * Secret-free diagnostic for why the template was used: "unset", "http_<status>",
+   * "timeout", "network_unreachable", or "empty_response". Absent in gemini_live mode.
+   */
+  fallbackReason?: string;
+}
+
+function classifyFetchError(error: unknown): string {
+  if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+    return "timeout";
+  }
+  return "network_unreachable";
 }
 
 function buildDeterministicNarrative(analysis: BlastRadiusAnalysis): NarrativeSummary {
@@ -45,11 +57,12 @@ function buildDeterministicNarrative(analysis: BlastRadiusAnalysis): NarrativeSu
 export async function generateRiskNarrative(
   analysis: BlastRadiusAnalysis
 ): Promise<NarrativeSummary> {
-  const fallback = buildDeterministicNarrative(analysis);
+  const template = buildDeterministicNarrative(analysis);
+  const fallbackWith = (fallbackReason: string): NarrativeSummary => ({ ...template, fallbackReason });
   const { geminiApiKey, geminiModel } = getEnv();
 
   if (!geminiApiKey) {
-    return fallback;
+    return fallbackWith("unset");
   }
 
   const prompt = [
@@ -76,19 +89,19 @@ export async function generateRiskNarrative(
       signal: AbortSignal.timeout(8000),
     });
 
-    if (!res.ok) return fallback;
+    if (!res.ok) return fallbackWith(`http_${res.status}`);
     const data = (await res.json()) as {
       candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
     };
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-    if (!text) return fallback;
+    if (!text) return fallbackWith("empty_response");
 
     return {
-      ...fallback,
+      ...template,
       mode: "gemini_live",
       executiveSummary: text,
     };
-  } catch {
-    return fallback;
+  } catch (error) {
+    return fallbackWith(classifyFetchError(error));
   }
 }

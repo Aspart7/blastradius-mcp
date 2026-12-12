@@ -35,11 +35,53 @@ interface DiscoveryDoc {
   tools?: unknown;
 }
 
+type LiveTest =
+  | { state: "idle" }
+  | { state: "running" }
+  | { state: "ok"; latencyMs: number; tools: string[]; httpStatus: number }
+  | { state: "error"; message: string };
+
+/** Sends a real JSON-RPC `tools/list` to the hosted MCP endpoint from the browser and times it. */
+async function runToolsListProbe(): Promise<LiveTest> {
+  const started = performance.now();
+  try {
+    const res = await fetch("/api/mcp", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "mcp-protocol-version": "2025-06-18",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: Date.now(), method: "tools/list", params: {} }),
+    });
+    const latencyMs = Math.round(performance.now() - started);
+    const body = (await res.json().catch(() => null)) as
+      | { result?: { tools?: Array<{ name?: unknown }> }; error?: { message?: unknown } }
+      | null;
+    if (!res.ok || !body?.result?.tools) {
+      const msg = typeof body?.error?.message === "string" ? body.error.message : `HTTP ${res.status}`;
+      return { state: "error", message: `tools/list failed: ${msg}` };
+    }
+    const tools = body.result.tools
+      .map((t) => (typeof t.name === "string" ? t.name : ""))
+      .filter((name) => name.length > 0);
+    return { state: "ok", latencyMs, tools, httpStatus: res.status };
+  } catch (error) {
+    return { state: "error", message: error instanceof Error ? error.message : "Network error" };
+  }
+}
+
 export function ConnectMcpModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [client, setClient] = useState<ClientId>("claude-code");
   const [endpoint, setEndpoint] = useState("/api/mcp");
   const [tools, setTools] = useState<string[]>([]);
+  const [liveTest, setLiveTest] = useState<LiveTest>({ state: "idle" });
   const dialogRef = useRef<HTMLDivElement>(null);
+
+  const handleLiveTest = async () => {
+    setLiveTest({ state: "running" });
+    setLiveTest(await runToolsListProbe());
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -149,6 +191,44 @@ export function ConnectMcpModal({ open, onClose }: { open: boolean; onClose: () 
               </li>
             ))}
           </ul>
+        </div>
+
+        <div className="mt-4 rounded-md border border-line bg-canvas/70 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="eyebrow">Live endpoint check</p>
+            <button
+              type="button"
+              onClick={() => void handleLiveTest()}
+              disabled={liveTest.state === "running"}
+              className="inline-flex items-center gap-1.5 rounded-md border border-safe/50 bg-safe/10 px-2.5 py-1 font-mono text-[11.5px] font-semibold text-emerald-200 transition hover:bg-safe/20 disabled:opacity-50"
+            >
+              {liveTest.state === "running" ? "Calling…" : "Test Live /api/mcp (tools/list)"}
+            </button>
+          </div>
+          {liveTest.state === "ok" && (
+            <div role="status" className="mt-2 font-mono text-[11.5px]">
+              <p className="text-emerald-300">
+                ✓ JSON-RPC tools/list · HTTP {liveTest.httpStatus} · {liveTest.latencyMs} ms · {liveTest.tools.length} tools
+              </p>
+              <ul className="mt-1.5 flex flex-wrap gap-1.5">
+                {liveTest.tools.map((tool) => (
+                  <li key={tool} className="rounded border border-safe/40 bg-safe/10 px-2 py-0.5 text-emerald-200">
+                    {tool}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {liveTest.state === "error" && (
+            <p role="alert" className="mt-2 font-mono text-[11.5px] text-rose-300">
+              ✗ {liveTest.message}
+            </p>
+          )}
+          {liveTest.state === "idle" && (
+            <p className="mt-1.5 font-mono text-[10.5px] text-ink-faint">
+              Sends a real stateless JSON-RPC request from your browser to this deployment.
+            </p>
+          )}
         </div>
       </div>
     </div>

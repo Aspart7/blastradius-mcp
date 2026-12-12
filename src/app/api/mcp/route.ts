@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { buildMcpDiscoveryDocument, createBlastRadiusMcpServer } from "@/lib/mcp/server";
+import { clientIdFromRequest } from "@/lib/security/rateLimit";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,7 +17,7 @@ const ALLOW_HEADER = "GET, POST";
  * request because a stateless transport must never be reused across requests (JSON-RPC id collisions).
  */
 export async function POST(request: Request): Promise<Response> {
-  const server = createBlastRadiusMcpServer();
+  const server = createBlastRadiusMcpServer({ clientId: clientIdFromRequest(request) });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

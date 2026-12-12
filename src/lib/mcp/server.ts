@@ -10,6 +10,7 @@ import { buildHumanOversightPolicy } from "@/lib/engine/policy";
 import { buildTrustReceipt } from "@/lib/engine/receipt";
 import type { RawStackInput, WellknownCandidateMatch, WellknownEnrichment } from "@/lib/engine/types";
 import { getPresetById, PRESET_STACKS } from "@/lib/presets/stacks";
+import { tryConsumeLiveSandboxRun } from "@/lib/security/rateLimit";
 
 export const MCP_SERVER_NAME = "blastradius";
 export const MCP_SERVER_VERSION = "0.1.0";
@@ -102,7 +103,12 @@ async function runTool(
  * Builds a fresh BlastRadius MCP server exposing the 4 hosted tools.
  * A new instance is created per HTTP request (stateless Streamable HTTP on Vercel serverless).
  */
-export function createBlastRadiusMcpServer(): McpServer {
+export interface BlastRadiusMcpServerOptions {
+  /** Rate-limit key for live Sandcovery runs (client IP from the HTTP request). */
+  clientId?: string;
+}
+
+export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions = {}): McpServer {
   const server = new McpServer(
     { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION },
     { capabilities: { tools: {} }, instructions: MCP_INSTRUCTIONS }
@@ -202,7 +208,9 @@ export function createBlastRadiusMcpServer(): McpServer {
       runTool("simulate_blast_radius", async () => {
         const { raw, stackId } = resolveStackInput(args);
         const analysis = analyzeMcpStack(raw, { stackId });
-        const receipt = await simulateBlastRadiusCanary(analysis);
+        const receipt = await simulateBlastRadiusCanary(analysis, {
+          liveRunGuard: () => tryConsumeLiveSandboxRun(options.clientId ?? "mcp-anonymous"),
+        });
 
         return {
           receipt,

@@ -441,7 +441,12 @@ export function Workbench({
       : { value: "fallback", tone: "fallback" };
   const narrativeMode = data?.narrative?.mode ?? capabilities.gemini.narrativeMode;
   const geminiBadge: { value: string; tone: DotTone } =
-    narrativeMode === "gemini_live" ? { value: "live", tone: "live" } : { value: "template", tone: "fallback" };
+    narrativeMode === "gemini_live"
+      ? { value: "live", tone: "live" }
+      : {
+          value: data?.narrative?.fallbackReason ? `template · ${data.narrative.fallbackReason}` : "template",
+          tone: "fallback",
+        };
 
   const selectedServer = data?.analysis.servers.find((s) => s.id === selectedServerId) ?? null;
 
@@ -472,7 +477,12 @@ export function Workbench({
             tone={sandBadge.tone}
             title={`${capabilities.sandcovery.sandboxSlug} · TTL ${capabilities.sandcovery.ttlSeconds}s`}
           />
-          <AdapterBadge name="Gemini" value={geminiBadge.value} tone={geminiBadge.tone} title={capabilities.gemini.model} />
+          <AdapterBadge
+            name="Gemini"
+            value={geminiBadge.value}
+            tone={geminiBadge.tone}
+            title={`${capabilities.gemini.model}${data?.narrative?.fallbackReason ? ` · fallback: ${data.narrative.fallbackReason}` : ""}`}
+          />
           <button
             type="button"
             onClick={() => setConnectOpen(true)}
@@ -549,6 +559,8 @@ export function Workbench({
                 error={simError}
                 canRun={!analyzing}
                 sandcoveryConfigured={capabilities.sandcovery.configured}
+                naivePromptCount={data.analysis.minCut.naivePromptCount}
+                checkpointCount={data.analysis.minCut.checkpoints.length}
                 onRun={handleSimulate}
               />
 

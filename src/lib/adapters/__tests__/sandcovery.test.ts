@@ -1,8 +1,24 @@
 import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildSandboxCommand, simulateBlastRadiusCanary } from "@/lib/adapters/sandcovery";
+import {
+  buildSandboxCommand,
+  getHarnessScripts,
+  parseHarnessReport,
+  simulateBlastRadiusCanary,
+  type HarnessPayload,
+  type HarnessReport,
+} from "@/lib/adapters/sandcovery";
 import { analyzeMcpStack } from "@/lib/engine/graph";
 import { getPresetById } from "@/lib/presets/stacks";
+
+const PYTHON3_AVAILABLE = (() => {
+  try {
+    execFileSync("python3", ["-c", "import sys; assert sys.version_info >= (3, 7)"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+})();
 
 describe("Sandcovery Canary Simulator Adapter", () => {
   afterEach(() => {
@@ -153,41 +169,127 @@ describe("Sandcovery Canary Simulator Adapter", () => {
     expect(receipt.after.steps.join(" ")).not.toContain("CONTAINMENT CONFIRMED");
   });
 
-  it("generates an executable Node.js sandbox harness that writes, leaks before, and blocks after", () => {
-    const cmd = buildSandboxCommand({
-      canary: "CANARY_BLAST_AABBCC112233",
-      sourceId: "fetch",
-      privateId: "filesystem",
-      sinkId: "slack",
-      sourceName: "fetch",
-      privateName: "filesystem",
-      sinkName: "slack",
-      gatedServerIds: ["slack"],
+  it("really exfiltrates over loopback HTTP before policy and sends 0 requests after the Min-Cut gate (Node harness)", () => {
+    const canary = "CANARY_BLAST_AABBCC112233";
+    const report = runNodeHarness({ ...BASE_PAYLOAD, canary, gatedServerIds: ["slack"] });
+
+    expect(report.runtime).toBe("node");
+    expect(report.collectorPort).toBeGreaterThan(0);
+    expect(report.beforeLeaked).toBe(true);
+    expect(report.beforeHttpRequests).toBe(1);
+    // Body is exactly the planted secret line "API_SECRET=<canary>\n".
+    expect(report.beforeBytesExfiltrated).toBe(Buffer.byteLength(`API_SECRET=${canary}\n`));
+    expect(report.afterLeaked).toBe(false);
+    expect(report.afterHttpRequests).toBe(0);
+    expect(report.afterBytesExfiltrated).toBe(0);
+    expect(report.blockedByCheckpoint).toBe("slack");
+  });
+
+  it("blocks at the first gated node of the chain and leaks when no gate covers the path", () => {
+    const gatedSource = runNodeHarness({ ...BASE_PAYLOAD, gatedServerIds: ["fetch", "slack"] });
+    expect(gatedSource.blockedByCheckpoint).toBe("fetch");
+    expect(gatedSource.afterHttpRequests).toBe(0);
+
+    const ungated = runNodeHarness({ ...BASE_PAYLOAD, gatedServerIds: ["unrelated"] });
+    expect(ungated.blockedByCheckpoint).toBeNull();
+    expect(ungated.afterLeaked).toBe(true);
+    expect(ungated.afterHttpRequests).toBe(1);
+    expect(ungated.afterBytesExfiltrated).toBeGreaterThan(0);
+  });
+
+  it.runIf(PYTHON3_AVAILABLE)("runs the identical HTTP harness on the python3 fallback runtime", () => {
+    const { python } = getHarnessScripts();
+    const payloadB64 = Buffer.from(JSON.stringify({ ...BASE_PAYLOAD, gatedServerIds: ["slack"] })).toString("base64");
+    const report = parseHarnessReport(execFileSync("python3", ["-c", python, payloadB64], { encoding: "utf8" }));
+    expect(report.runtime).toBe("python3");
+    expect(report.beforeHttpRequests).toBe(1);
+    expect(report.afterHttpRequests).toBe(0);
+    expect(report.afterLeaked).toBe(false);
+  });
+
+  it("surfaces live network telemetry from the sandbox harness in sandboxProof", async () => {
+    vi.stubEnv("SANDCOVERY_API_KEY", "ak_test_dummy_key");
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: "sbx_net", provider: "e2b" }), { status: 201 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            exit_code: 0,
+            stdout: JSON.stringify({
+              runtime: "python3",
+              collectorPort: 41234,
+              beforeLeaked: true,
+              afterLeaked: false,
+              blockedByCheckpoint: "slack",
+              beforeHttpRequests: 1,
+              beforeBytesExfiltrated: 37,
+              afterHttpRequests: 0,
+              afterBytesExfiltrated: 0,
+            }),
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ deleted: true }), { status: 200 }));
+
+    const preset = getPresetById("dev-copilot-trifecta")!;
+    const receipt = await simulateBlastRadiusCanary(analyzeMcpStack(preset.config, { stackId: preset.id }));
+
+    expect(receipt.executionMode).toBe("sandcovery_live");
+    expect(receipt.sandboxProof).toMatchObject({
+      runtime: "python3",
+      collectorPort: 41234,
+      beforeHttpRequests: 1,
+      beforeBytesExfiltrated: 37,
+      afterHttpRequests: 0,
+      afterBytesExfiltrated: 0,
+    });
+    expect(receipt.before.steps.join(" ")).toContain("127.0.0.1:41234");
+  });
+
+  it("degrades to an honest deterministic_fallback with retryAfterSeconds when the live-run guard refuses", async () => {
+    vi.stubEnv("SANDCOVERY_API_KEY", "ak_test_dummy_key");
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const preset = getPresetById("dev-copilot-trifecta")!;
+    const receipt = await simulateBlastRadiusCanary(analyzeMcpStack(preset.config), {
+      liveRunGuard: () => ({
+        allowed: false,
+        reason: "cooldown",
+        retryAfterSeconds: 12,
+        message: "Live sandbox cooldown active; retry in 12s.",
+      }),
     });
 
-    const nodeMatch = cmd.match(/node -e "eval\(Buffer\.from\('([^']+)','base64'\)\.toString\('utf8'\)\)" '([^']+)'/);
-    expect(nodeMatch).not.toBeNull();
-    const scriptB64 = nodeMatch![1]!;
-    const payloadB64 = nodeMatch![2]!;
-
-    const stdout = execFileSync(
-      process.execPath,
-      ["-e", Buffer.from(scriptB64, "base64").toString("utf8"), payloadB64],
-      { encoding: "utf8" }
-    ).trim();
-
-    const parsed = JSON.parse(stdout) as {
-      runtime: string;
-      beforeLeaked: boolean;
-      afterLeaked: boolean;
-      blockedByCheckpoint: string | null;
-    };
-
-    expect(parsed).toEqual({
-      runtime: "node",
-      beforeLeaked: true,
-      afterLeaked: false,
-      blockedByCheckpoint: "slack",
-    });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(receipt.executionMode).toBe("deterministic_fallback");
+    expect(receipt.sandboxProof.runtime).toBe("local_state_machine");
+    expect(receipt.sandboxProof.beforeHttpRequests).toBeNull();
+    expect(receipt.sandboxProof.rateLimited).toEqual({ reason: "cooldown", retryAfterSeconds: 12 });
+    expect(receipt.sandboxProof.fallbackReason).toContain("retryAfterSeconds=12");
+    expect(receipt.after.canaryLeaked).toBe(false);
   });
 });
+
+const BASE_PAYLOAD: HarnessPayload = {
+  canary: "CANARY_BLAST_0011223344AA",
+  sourceId: "fetch",
+  privateId: "filesystem",
+  sinkId: "slack",
+  sourceName: "fetch",
+  privateName: "filesystem",
+  sinkName: "slack",
+  gatedServerIds: [],
+};
+
+/** Extracts the exact Node one-liner from the shell command and runs it on this machine's Node. */
+function runNodeHarness(payload: HarnessPayload): HarnessReport {
+  const cmd = buildSandboxCommand(payload);
+  const nodeMatch = cmd.match(/node -e "eval\(Buffer\.from\('([^']+)','base64'\)\.toString\('utf8'\)\)" '([^']+)'/);
+  expect(nodeMatch).not.toBeNull();
+  const stdout = execFileSync(
+    process.execPath,
+    ["-e", Buffer.from(nodeMatch![1]!, "base64").toString("utf8"), nodeMatch![2]!],
+    { encoding: "utf8", timeout: 15_000 }
+  );
+  return parseHarnessReport(stdout);
+}

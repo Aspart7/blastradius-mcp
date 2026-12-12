@@ -3,8 +3,10 @@ import { z } from "zod";
 import { simulateBlastRadiusCanary } from "@/lib/adapters/sandcovery";
 import { analyzeMcpStack } from "@/lib/engine/graph";
 import { StackParseError } from "@/lib/engine/parser";
+import { clientIdFromRequest, tryConsumeLiveSandboxRun } from "@/lib/security/rateLimit";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const SimulateRouteRequestSchema = z.object({
   stackId: z.string().trim().min(1).max(80).optional(),
@@ -31,7 +33,10 @@ export async function POST(request: Request) {
 
   try {
     const analysis = analyzeMcpStack(rawConfig, { stackId });
-    const receipt = await simulateBlastRadiusCanary(analysis);
+    const clientId = clientIdFromRequest(request);
+    const receipt = await simulateBlastRadiusCanary(analysis, {
+      liveRunGuard: () => tryConsumeLiveSandboxRun(clientId),
+    });
 
     return NextResponse.json(
       {
