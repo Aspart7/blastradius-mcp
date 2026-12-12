@@ -123,7 +123,7 @@ Copy-Item .env.example .env.local
   - `POST /api/analyze` (live Wellknown enrichment + safer replacement recommendations).
   - `POST /api/simulate` (Before vs After canary simulation in Sandcovery with teardown proof + deterministic fallback).
   - Optional Gemini narrative endpoint/helper.
-- [ ] **M3 — Hosted Remote MCP Server (`/api/mcp`)**
+- [x] **M3 — Hosted Remote MCP Server (`/api/mcp`)**
   - Streamable HTTP MCP transport via `@modelcontextprotocol/sdk`.
   - Tools: `analyze_mcp_stack`, `compute_min_cut_policy`, `simulate_blast_radius`, `find_safer_mcp_alternatives`.
   - Integration test invoking MCP tools directly.

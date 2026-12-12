@@ -130,7 +130,7 @@ Wellknown provides three distinct value layers in BlastRadius:
 
 Rate-limit & resilience behavior:
 - Works immediately with anonymous Wellknown access (`30 req/min`); automatically attaches `Authorization: Bearer ${WELLKNOWN_API_KEY}` when set (`120 req/min`).
-- Enforces an 8-second `AbortSignal.timeout` per request and gracefully degrades to `local_catalog_fallback` if Wellknown is unreachable, tagging provenance honestly.
+- Enforces a 15-second `AbortSignal.timeout` per request and gracefully degrades to `local_catalog_fallback` if Wellknown is unreachable, tagging provenance honestly.
 
 ---
 
@@ -144,6 +144,10 @@ Implemented using `@modelcontextprotocol/sdk` (`McpServer` + `WebStandardStreama
 | `compute_min_cut_policy` | Return the exact minimal human-approval checkpoints and exportable consent policy JSON. |
 | `simulate_blast_radius` | Execute Before-vs-After canary exfiltration simulation (Sandcovery live or honest fallback) and return a verifiable receipt. |
 | `find_safer_mcp_alternatives` | Query Wellknown `POST /api/v1/resolve` for narrower-scope, live MCP alternatives for a flagged server. |
+
+- `POST /api/mcp`: JSON-RPC over stateless Streamable HTTP (`enableJsonResponse: true`); a fresh `McpServer` + transport pair is built per request because a stateless transport cannot be reused. Body capped at 256 KiB.
+- `GET /api/mcp`: secret-free discovery JSON (tools, presets, adapter capability flags, connection snippet). An SSE-only `GET` and `DELETE` return `405` (no standalone stream or sessions).
+- Stack-based tools accept `rawConfig` (JSON string or object) or a built-in `presetId`; bad input returns an MCP tool error (`isError: true`) instead of a transport failure.
 
 ---
 

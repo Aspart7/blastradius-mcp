@@ -1,5 +1,5 @@
 import { getEnv } from "@/lib/config/env";
-import type { WellknownEnrichment } from "@/lib/engine/types";
+import type { ParsedServerConfig, WellknownEnrichment } from "@/lib/engine/types";
 
 export interface WellknownSearchCandidate {
   id: string;
@@ -28,7 +28,7 @@ export interface WellknownResolveResponse {
   error?: string;
 }
 
-const REQUEST_TIMEOUT_MS = 8000;
+const REQUEST_TIMEOUT_MS = 15000;
 
 function buildHeaders(includeJsonContentType = false): Record<string, string> {
   const { wellknownApiKey } = getEnv();
@@ -266,4 +266,39 @@ export async function fetchWellknownAgentEnrichment(
   } catch {
     return null;
   }
+}
+
+const MAX_ENRICHED_SERVERS = 6;
+
+/**
+ * Enriches up to 6 parsed servers with live Wellknown facts: a declared `wellknownHandle` is looked up
+ * directly, otherwise the server name is searched and the top hit is fetched. Servers that cannot be
+ * resolved are simply absent from the returned map (never fabricated).
+ */
+export async function enrichServersWithWellknown(
+  servers: ParsedServerConfig[]
+): Promise<Map<string, WellknownEnrichment>> {
+  const targetServers = servers.slice(0, MAX_ENRICHED_SERVERS);
+  const enrichments = await Promise.all(
+    targetServers.map(async (server): Promise<[string, WellknownEnrichment | null]> => {
+      if (server.wellknownHandle) {
+        return [server.id, await fetchWellknownAgentEnrichment(server.wellknownHandle)];
+      }
+
+      const searchRes = await searchWellknownServers(server.name, 1);
+      const topHandle = searchRes.candidates[0]?.handle;
+      if (!topHandle) {
+        return [server.id, null];
+      }
+      return [server.id, await fetchWellknownAgentEnrichment(topHandle)];
+    })
+  );
+
+  const map = new Map<string, WellknownEnrichment>();
+  for (const [serverId, enrichment] of enrichments) {
+    if (enrichment) {
+      map.set(serverId, enrichment);
+    }
+  }
+  return map;
 }

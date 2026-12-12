@@ -2,9 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { generateRiskNarrative } from "@/lib/adapters/gemini";
 import {
-  fetchWellknownAgentEnrichment,
+  enrichServersWithWellknown,
   resolveSaferAlternatives,
-  searchWellknownServers,
   type WellknownSearchCandidate,
 } from "@/lib/adapters/wellknown";
 import { getPublicCapabilities } from "@/lib/config/env";
@@ -12,7 +11,7 @@ import { analyzeMcpStack } from "@/lib/engine/graph";
 import { parseMcpStackConfig, StackParseError } from "@/lib/engine/parser";
 import { buildHumanOversightPolicy } from "@/lib/engine/policy";
 import { buildTrustReceipt } from "@/lib/engine/receipt";
-import type { ParsedServerConfig, WellknownEnrichment } from "@/lib/engine/types";
+import type { WellknownEnrichment } from "@/lib/engine/types";
 
 export const dynamic = "force-dynamic";
 
@@ -29,36 +28,6 @@ export interface SaferAlternativeGroup {
   forServerName: string;
   dataSource: "wellknown_live" | "local_catalog_fallback";
   candidates: WellknownSearchCandidate[];
-}
-
-async function enrichServersWithWellknown(
-  servers: ParsedServerConfig[]
-): Promise<Map<string, WellknownEnrichment>> {
-  const targetServers = servers.slice(0, 6);
-  const enrichments = await Promise.all(
-    targetServers.map(async (server): Promise<[string, WellknownEnrichment | null]> => {
-      if (server.wellknownHandle) {
-        const direct = await fetchWellknownAgentEnrichment(server.wellknownHandle);
-        return [server.id, direct];
-      }
-
-      const searchRes = await searchWellknownServers(server.name, 1);
-      const topHandle = searchRes.candidates[0]?.handle;
-      if (!topHandle) {
-        return [server.id, null];
-      }
-      const enriched = await fetchWellknownAgentEnrichment(topHandle);
-      return [server.id, enriched];
-    })
-  );
-
-  const map = new Map<string, WellknownEnrichment>();
-  for (const [serverId, enrichment] of enrichments) {
-    if (enrichment) {
-      map.set(serverId, enrichment);
-    }
-  }
-  return map;
 }
 
 export async function POST(request: Request) {
