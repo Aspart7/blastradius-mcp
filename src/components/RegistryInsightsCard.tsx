@@ -5,7 +5,7 @@ const insights = insightsJson as RegistryInsights;
 
 function pct(value: number): string {
   const p = value * 100;
-  return `${p < 10 ? p.toFixed(1) : Math.round(p)}%`;
+  return `${p < 10 ? Number(p.toFixed(1)) : Math.round(p)}%`;
 }
 
 /** Static snapshot of `npm run scan:registry` over live Wellknown MCP servers. */
