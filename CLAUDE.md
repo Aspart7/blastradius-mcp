@@ -135,5 +135,8 @@ Copy-Item .env.example .env.local
 - [x] **M5 — Production Polish, Vercel Deploy & Submission Assets**
   - Live Vercel deploy at `https://blastradius-beta.vercel.app`; live smoke test 13/13 & error/timeout hardening.
   - README architecture (Mermaid), MCP setup, provenance & abuse-protection docs; Claude Code `permissions.ask` export; GitHub Actions CI.
-  - [ ] Still pending: 16:9 cover, PDF pitch deck, 3:30–4:15 demo video.
+  - [x] Wellknown: observed tools / OAuth scopes / hidden-text classification; BlastRadius registered + ownership-verified (`blastradius`); registry-wide scan (`npm run scan:registry`).
+  - [x] Sandcovery replays a three-server chain; tool-level prompt-friction KPI.
+  - [x] 16:9 cover + PDF pitch deck (`node scripts/render-pitch.mjs`), video script and submission texts in `docs/submission/`.
+  - [ ] Still pending: record the 3:30–4:15 demo video.
   - [ ] Final submission before **Dec 13, 19:30 Astana**.
