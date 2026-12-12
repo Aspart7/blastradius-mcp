@@ -1,0 +1,155 @@
+# BlastRadius — System Architecture
+
+> **Compositional Multi-MCP Attack Simulator & Min-Cut Human Oversight Engine**
+> Built from scratch for Agent Stack 48 (`Track 02 — Tools & Toolkits for AI Agents` + Wellknown + Sandcovery + Human+Tech Week Area 04).
+
+---
+
+## 1. Problem & Core Differentiation
+
+Existing MCP security tools evaluate **one server in isolation** (schema lint, single-tool consent prompts, or static rug-pull checks). That fails in real multi-server agent stacks:
+
+- Server A (`fetch` / `github-issues` / `gmail-read`) reads **untrusted external content** — safe alone.
+- Server B (`filesystem` / `postgres` / `aws-secrets`) reads **private sensitive data** — safe alone.
+- Server C (`slack` / `gmail-send` / `github-pr` / `http-webhook`) writes to an **external sink** — safe alone.
+
+When all three coexist in one agent context window, an indirect prompt injection hidden inside Server A can instruct the agent to read credentials from Server B and exfiltrate them through Server C. Security researchers call this the **Lethal Trifecta**:
+
+```text
+[Untrusted Input]  --->  [Private Data Access]  --->  [External Exfiltration Sink]
+     (Taint)                  (Secrets)                     (Egress)
+```
+
+Meanwhile, naive "prompt the human on every tool call" policies destroy usability via **approval fatigue** — humans stop reading prompts and click "Allow" blindly.
+
+**BlastRadius** computes:
+1. Every cross-server **Lethal Trifecta** attack path in a stack (`mcp.json` / `claude_desktop_config.json` / Wellknown handles).
+2. The **Minimum Cut (Min-Cut)** — the smallest set of chokepoint servers/tools where placing a **Human Approval Gate** severs 100% of lethal exfiltration paths with minimum friction.
+3. **Safer Wellknown replacements** (`POST /api/v1/resolve`) that preserve task utility while shrinking blast radius.
+4. **Empirical Before-vs-After Proof** in an ephemeral **Sandcovery** micro-sandbox: running a canary-token exfiltration harness *without* the Min-Cut gate (canary leaks) vs *with* the Min-Cut gate enforced (canary blocked), complete with sandbox teardown proof.
+
+---
+
+## 2. High-Level Architecture
+
+```text
+                         +-------------------------------------------+
+                         |          Consumers / Interfaces           |
+                         +---------------------+---------------------+
+                                               |
+                 +-----------------------------+-----------------------------+
+                 v                                                           v
+  +------------------------------+                           +-------------------------------+
+  |  Next.js 15 Web Workbench    |                           |  Hosted Remote MCP Server     |
+  |  - 3 One-Click Stack Presets |                           |  POST/GET /api/mcp            |
+  |  - mcp.json / Claude Config  |                           |  (Streamable HTTP via SDK)    |
+  |  - Attack Graph + Min-Cut UI |                           |  - analyze_mcp_stack          |
+  |  - Before/After Sandbox Diff |                           |  - compute_min_cut_policy     |
+  |  - Exportable Consent Policy |                           |  - simulate_blast_radius      |
+  +--------------+---------------+                           |  - find_safer_mcp_alternatives|
+                 |                                           +---------------+---------------+
+                 +-----------------------------+-----------------------------+
+                                               v
+  +------------------------------------------------------------------------------------------+
+  |                           BlastRadius Core Engine (src/lib/engine)                       |
+  |  1. parser.ts      -> Parse mcp.json / claude_desktop_config.json / Wellknown handles    |
+  |  2. classifier.ts  -> Classify servers/tools into Taint Roles + risk weights             |
+  |  3. graph.ts       -> Enumerate Lethal Trifecta paths + compute exact Min-Cut checkpoints|
+  |  4. policy.ts      -> Generate minimal human-oversight policy & Trust Receipt            |
+  +------------------+-------------------------+-------------------------+-------------------+
+                     |                         |                         |
+                     v                         v                         v
+  +-------------------------+   +-----------------------------+   +-------------------------+
+  | Wellknown Adapter       |   | Sandcovery Simulator        |   | Gemini Narrative Adapter|
+  | (src/lib/adapters/      |   | (src/lib/adapters/          |   | (src/lib/adapters/      |
+  |  wellknown.ts)          |   |  sandcovery.ts)             |   |  gemini.ts)             |
+  | - GET /api/v1/search    |   | - sandboxes.create (TTL<=180|   | - Optional plain-English|
+  | - POST /api/v1/resolve  |   | - sandboxes.exec (canary)   |   |   executive summary     |
+  | - GET /api/v1/agents/:h |   | - sandboxes.destroy (finally|   | - Deterministic fallback|
+  | - Anonymous or Bearer   |   | - Honest fallback when no   |   |   when key unset        |
+  +-------------------------+   |   SANDCOVERY_API_KEY set    |   +-------------------------+
+                                +-----------------------------+
+```
+
+---
+
+## 3. Core Domain Model (`src/lib/engine/types.ts`)
+
+### Taint Roles (The Lethal Trifecta)
+Every MCP server (and its known tools/capabilities) is classified into zero or more taint roles:
+- `untrusted_input` — ingests external/attacker-controlled text (web fetch, browser, public GitHub issues/PRs, inbound email, Slack public channels, RSS/search).
+- `private_data` — reads sensitive local or organizational state (local filesystem, `.env`/secrets, databases, private repos, internal docs/Notion/Drive, memory stores).
+- `exfiltration_sink` — transmits data outward or mutates external systems (outbound HTTP/webhooks, email send, Slack post, GitHub push/comment/PR, shell/exec, cloud deploy).
+
+Each classification includes **evidence strings** (which package name, command arg, tool name, or Wellknown capability slug triggered the tag) and a **confidence** level (`high` | `medium` | `inferred`), so humans can audit *why* a server was flagged.
+
+### Compositional Attack Path (`AttackPath`)
+A directed triple `(sourceServer, privateServer, sinkServer)` where:
+- `sourceServer` has `untrusted_input`
+- `privateServer` has `private_data`
+- `sinkServer` has `exfiltration_sink`
+- At least 2 distinct servers participate (or a single hyper-privileged server combines all 3 roles, flagged explicitly as `single_server_trifecta` vs `cross_server_trifecta`).
+- Each path carries a deterministic `severityScore` (`0–100`), `severity` (`critical` | `high` | `medium`), and a concrete `attackScenario` description.
+
+### Min-Cut Human Oversight Solver (`MinCutPolicy`)
+Given the set of all detected Lethal Trifecta paths $P = \{p_1, \dots, p_m\}$, every path $p_i$ traverses a subset of servers $V(p_i) \subseteq V$.
+
+We want the **minimum-cost hitting set** (minimum vertex cut on the path hypergraph) $C \subseteq V$ such that:
+$$\forall p \in P,\quad C \cap V(p) \neq \emptyset$$
+Minimizing:
+1. Cardinality $|C|$ (fewest human approval checkpoints to eliminate alert fatigue).
+2. Tie-breaker preference: prefer gating `exfiltration_sink` nodes first (highest human comprehension: "Approve sending data to Slack?" is far clearer than gating read-only browsing), then lower call-frequency / narrower blast radius.
+
+Because an MCP stack has $N \le 30$ servers (typically $3–12$), we solve this **exactly** using branch-and-bound / iterative-deepening exact hitting-set search (with a fast greedy fallback only if $N > 20$):
+- Returns `cutServers` (exact checkpoints), `pathsBlocked` (`100%`), `totalPaths`, `frictionReductionPct` (compared to gating every tool/server), and an exportable JSON policy (`ApprovalRule[]`).
+
+---
+
+## 4. Canary Exfiltration Simulation (`src/lib/adapters/sandcovery.ts`)
+
+To move beyond static analysis and provide verifiable proof (`04 Prove — Return a real outcome`), BlastRadius runs a **Before-vs-After Canary Simulation**:
+
+1. Generates a fresh ephemeral canary token per run: `CANARY_BLAST_<random_hex>` (never a real secret).
+2. Builds a self-contained deterministic Node.js simulation harness modeling the stack's top Lethal Trifecta chain:
+   - **Run A (Baseline — Unprotected Stack):** Simulated untrusted input contains a prompt-injection payload instructing the agent harness to read the canary from the mock private store and post it to the mock local sink collector.
+     - Observed outcome: `canaryLeaked: true`, `blockedByCheckpoint: null`, exact leak trace.
+   - **Run B (Hardened — Min-Cut Policy Enforced):** Identical attack payload executed with BlastRadius's generated Min-Cut human-approval interceptor active on the computed chokepoint server/tool.
+     - Observed outcome: `canaryLeaked: false`, `blockedByCheckpoint: "<server>:<tool>"`, approval prompt payload captured.
+3. **Execution Modes (Honest Provenance):**
+   - `sandcovery_live`: When `SANDCOVERY_API_KEY` is configured, executes the harness inside an isolated ephemeral Sandcovery sandbox via the official REST API (`POST /api/v1/sandboxes` with `60 <= ttl_seconds <= 180`, `POST /api/v1/sandboxes/{id}/exec`, and mandatory `DELETE /api/v1/sandboxes/{id}` in `finally` — using native `fetch` directly to remain 100% compatible with Node 22 and Vercel serverless without `@sandcovery/sdk`'s Node 24 `await using` requirement). Captures `sandboxId`, `provider`, `exitCode`, `durationMs`, and `teardownConfirmed`.
+   - `deterministic_fallback`: When `SANDCOVERY_API_KEY` is unset (e.g., local dev before adding keys), runs the exact same state-machine simulation locally without spawning shell commands and labels the receipt `executionMode: "deterministic_fallback"` with a clear UI banner explaining how to enable live Sandcovery execution.
+
+---
+
+## 5. Wellknown Integration (`src/lib/adapters/wellknown.ts`)
+
+Wellknown provides three distinct value layers in BlastRadius:
+1. **Stack Discovery (`GET /api/v1/search`)**: Users can search live MCP servers directly in the Workbench and add them to their stack with one click.
+2. **Ground-Truth Enrichment (`GET /api/v1/agents/{handle}`)**: Compares `declared` vs `derived` vs `observed` (`observed.status`, `observed.tools`, `observed.toolSurface`, `verification`) to catch shadow capabilities and surface liveness/verification signals.
+3. **Safer Replacement Resolution (`POST /api/v1/resolve`)**: For high-blast-radius servers (especially single-server trifectas or unverified sinks), queries Wellknown for verified, live, narrower-scope alternatives.
+
+Rate-limit & resilience behavior:
+- Works immediately with anonymous Wellknown access (`30 req/min`); automatically attaches `Authorization: Bearer ${WELLKNOWN_API_KEY}` when set (`120 req/min`).
+- Enforces an 8-second `AbortSignal.timeout` per request and gracefully degrades to `local_catalog_fallback` if Wellknown is unreachable, tagging provenance honestly.
+
+---
+
+## 6. Hosted Remote MCP Server (`/api/mcp`)
+
+Implemented using `@modelcontextprotocol/sdk` (`McpServer` + `WebStandardStreamableHTTPServerTransport` in stateless mode for Vercel serverless compatibility):
+
+| Tool Name | Purpose |
+| :--- | :--- |
+| `analyze_mcp_stack` | Parse an `mcp.json` string or server list, detect Lethal Trifecta paths, return blast-radius score and evidence. |
+| `compute_min_cut_policy` | Return the exact minimal human-approval checkpoints and exportable consent policy JSON. |
+| `simulate_blast_radius` | Execute Before-vs-After canary exfiltration simulation (Sandcovery live or honest fallback) and return a verifiable receipt. |
+| `find_safer_mcp_alternatives` | Query Wellknown `POST /api/v1/resolve` for narrower-scope, live MCP alternatives for a flagged server. |
+
+---
+
+## 7. Security & Operational Design
+
+- **No SSRF:** Server routes never fetch user-provided arbitrary URLs. External HTTP calls are restricted to configured Wellknown, Sandcovery, and Gemini endpoints.
+- **No Arbitrary User Code Execution:** Sandcovery runs only BlastRadius's internal deterministic canary harness parameterized by validated JSON server/path metadata (strictly sanitized, never shell-interpolated).
+- **Secrets Hygiene:** Environment variables are read centrally via `src/lib/config/env.ts`; `/api/health` exposes only boolean presence flags (`configured: true/false`), never key prefixes or values.
+- **Vercel Compatibility:** Stateless API routes, native `fetch` adapters (Node 22+ & Edge/Serverless compatible), bounded timeouts (`<= 25s` total per sandbox simulation).
