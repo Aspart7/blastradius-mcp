@@ -41,7 +41,9 @@ export function clearNarrativeCache(): void {
 }
 
 /** Total time for the whole model chain; narratives are short, so one fast answer fits easily. */
-const GEMINI_TIMEOUT_MS = 20_000;
+const GEMINI_TIMEOUT_MS = 18_000;
+/** Per model: a model that has not answered by then is slow right now, so the next one gets a turn. */
+const GEMINI_ATTEMPT_TIMEOUT_MS = 5_500;
 const GEMINI_MAX_OUTPUT_TOKENS = 1024;
 
 /**
@@ -99,8 +101,8 @@ function buildDeterministicNarrative(analysis: BlastRadiusAnalysis): NarrativeSu
 
 /**
  * Generates an executive summary and reviewer checklist.
- * Uses the configured GEMINI_MODEL (then the fallback chain on 429/503/500/404, within one 20 s
- * budget) only when GEMINI_API_KEY is set; otherwise returns a deterministic template with honest
+ * Uses the configured GEMINI_MODEL (then the fallback chain on 429/503/500/404 or a 5.5 s per-model
+ * timeout, within one 18 s budget) only when GEMINI_API_KEY is set; otherwise returns a deterministic template with honest
  * mode provenance.
  */
 export async function generateRiskNarrative(
@@ -147,7 +149,7 @@ export async function generateRiskNarrative(
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: buildGenerationConfig(model),
         }),
-        signal: AbortSignal.timeout(remaining),
+        signal: AbortSignal.timeout(Math.min(remaining, GEMINI_ATTEMPT_TIMEOUT_MS)),
       });
 
       if (!res.ok) {
@@ -168,8 +170,13 @@ export async function generateRiskNarrative(
       narrativeCache.set(cacheKey, JSON.stringify({ model, text }));
       return { ...template, mode: "gemini_live", executiveSummary: text, model };
     } catch (error) {
-      // A timeout spent the shared budget and a network failure would fail for every model alike.
-      return fallbackWith(classifyFetchError(error));
+      const reason = classifyFetchError(error);
+      // A slow model gets replaced by the next one; a network failure would fail for every model alike.
+      if (reason === "timeout") {
+        lastReason = reason;
+        continue;
+      }
+      return fallbackWith(reason);
     }
   }
   return fallbackWith(lastReason);

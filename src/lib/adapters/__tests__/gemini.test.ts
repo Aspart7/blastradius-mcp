@@ -194,7 +194,32 @@ describe("Gemini Risk Narrative Adapter", () => {
 
     const timeoutError = new Error("timed out");
     timeoutError.name = "TimeoutError";
-    vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(timeoutError);
-    expect((await generateRiskNarrative(analysis)).fallbackReason).toBe("timeout");
+    // Every model in the chain times out.
+    const timeoutSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(timeoutError);
+    const slow = await generateRiskNarrative(analysis);
+    expect(slow.mode).toBe("deterministic_template");
+    expect(slow.fallbackReason).toBe("timeout");
+    expect(timeoutSpy.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it("moves on to the next model when the primary model times out", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "AIzaSy_DUMMY_SLOW_PRIMARY");
+    vi.stubEnv("GEMINI_MODEL", "gemini-3.5-flash");
+    const timeoutError = new Error("timed out");
+    timeoutError.name = "TimeoutError";
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValueOnce(timeoutError)
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Two gates cut every chain." }] } }] }), {
+          status: 200,
+        })
+      );
+    const narrative = await generateRiskNarrative(analyzeMcpStack(getPresetById("dev-copilot-trifecta")!.config));
+    expect(narrative.mode).toBe("gemini_live");
+    expect(narrative.model).toBe("gemini-3.5-flash-lite");
+    expect(narrative.executiveSummary).toBe("Two gates cut every chain.");
+    expect(String(fetchSpy.mock.calls[0]?.[0])).toContain("gemini-3.5-flash:generateContent");
+    expect(String(fetchSpy.mock.calls[1]?.[0])).toContain("gemini-3.5-flash-lite:generateContent");
   });
 });

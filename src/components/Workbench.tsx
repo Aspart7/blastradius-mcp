@@ -363,7 +363,11 @@ export function Workbench({
               }
             : null
         );
-        setData(body);
+        // A background refresh of the same stack never downgrades a live Gemini summary already on screen
+        // (it was written live for this stack) to the template because Gemini was slow this time.
+        const keepLiveNarrative =
+          background && before?.narrative?.mode === "gemini_live" && body.narrative?.mode !== "gemini_live";
+        setData(keepLiveNarrative && before ? { ...body, narrative: before.narrative } : body);
         setCapabilities(body.capabilities);
         setCachedAt(null);
         if (!background) {
