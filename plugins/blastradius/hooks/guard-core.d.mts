@@ -17,6 +17,8 @@ export interface GuardPolicy {
   unknownServerRoles: GuardRole[];
   ignoreServers: string[];
   toolNameRules: { pattern: string; flags: string; roles: GuardRole[] }[];
+  /** Tool names that run arbitrary commands; on a server with all three roles they carry all three. */
+  execToolPattern?: { pattern: string; flags: string };
 }
 
 export interface GuardEvent {

@@ -150,6 +150,41 @@ export function classifyToolName(tool: string): TaintRole[] {
   return [...roles];
 }
 
+/** Listing / health tools that touch no data: the only unclassified tools treated as carrying no role. */
+export const SAFE_METADATA_TOOL = /(?:^|_)(?:list_channels|list_workspaces|get_status|ping|health|whoami)(?:$|_)/i;
+/** Arbitrary command execution: on a server with all three roles, one such call is a whole trifecta. */
+export const EXEC_TOOL = /(?:^|_)(?:exec|execute_command|run_command|run_shell|shell_exec)(?:$|_)/i;
+
+export interface KnownTool {
+  name: string;
+  /** Roles from the tool's name and the server's own annotations (readOnlyHint, destructiveHint). */
+  roles: TaintRole[];
+  /** True when the tool provably carries no role: annotated read-only or a listing/health call. */
+  provenHarmless: boolean;
+  source: "declared" | "observed";
+}
+
+/**
+ * Every tool known for a server: declared in mcp.json, or observed on the live server by Wellknown,
+ * with the server's MCP annotations applied (readOnlyHint drops the sink role, destructiveHint adds it).
+ */
+export function knownToolsOf(server: Pick<ClassifiedServer, "declaredTools" | "wellknown">): KnownTool[] {
+  const annotations = new Map((server.wellknown?.observedSurface?.tools ?? []).map((t) => [t.name, t]));
+  const declared = new Set(server.declaredTools);
+  const names = [...new Set([...server.declaredTools, ...(server.wellknown?.observedTools ?? [])])];
+  return names.map((name) => {
+    const readOnly = annotations.get(name)?.readOnlyHint === true;
+    const roles = new Set(classifyToolName(name).filter((role) => !(role === "exfiltration_sink" && readOnly)));
+    if (annotations.get(name)?.destructiveHint === true && !readOnly) roles.add("exfiltration_sink");
+    return {
+      name,
+      roles: [...roles],
+      provenHarmless: roles.size === 0 && (readOnly || SAFE_METADATA_TOOL.test(name)),
+      source: declared.has(name) ? "declared" : "observed",
+    };
+  });
+}
+
 const WELLKNOWN_CAPABILITY_RULES: PatternRule[] = [
   {
     pattern: /(search|web|research|browse|crawl|news|social)/i,
@@ -272,6 +307,15 @@ export function classifyServer(
     const annotated = new Map((wellknown.observedSurface?.tools ?? []).map((t) => [t.name, t]));
     for (const tool of wellknown.observedTools) {
       const readOnly = annotated.get(tool)?.readOnlyHint === true;
+      // A tool the server itself marks destructive changes the outside world: an outbound sink.
+      if (annotated.get(tool)?.destructiveHint === true && !readOnly) {
+        addEvidence({
+          role: "exfiltration_sink",
+          reason: `Server annotates the tool as destructive (observed tool: ${tool}, destructiveHint)`,
+          signalSource: "wellknown_observed_tool",
+          confidence: "high",
+        });
+      }
       for (const rule of TOOL_NAME_RULES) {
         if (!rule.pattern.test(tool)) continue;
         for (const role of rule.roles) {

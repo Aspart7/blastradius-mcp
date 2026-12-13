@@ -26,7 +26,10 @@ function demoPolicy() {
   };
   for (const [name, tools] of Object.entries(DEMO_TOOLS)) mcp.mcpServers[name]!.tools = tools;
   // generatedAt would make the committed file churn on every run; the guard does not read it.
-  const { generatedAt: _generatedAt, ...policy } = buildRuntimeGuardPolicy(analyzeMcpStack(mcp, { stackId: "guard-demo" }));
+  const policy: Partial<ReturnType<typeof buildRuntimeGuardPolicy>> = buildRuntimeGuardPolicy(
+    analyzeMcpStack(mcp, { stackId: "guard-demo" })
+  );
+  delete policy.generatedAt;
   return policy;
 }
 

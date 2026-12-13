@@ -9,7 +9,7 @@
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import {
   decide,
   eventsForCompletedCall,
@@ -31,6 +31,24 @@ function stateFileFor(sessionId) {
   return join(dir, `${safeId}.jsonl`);
 }
 
+/**
+ * The policy file: an explicit BLASTRADIUS_GUARD_POLICY, else the project's (CLAUDE_PROJECT_DIR),
+ * else the nearest .claude/blastradius-guard.json walking up from the session's cwd, so a session
+ * started in a subfolder of the project is still guarded.
+ */
+function findPolicyPath(input) {
+  if (process.env.BLASTRADIUS_GUARD_POLICY) return process.env.BLASTRADIUS_GUARD_POLICY;
+  if (process.env.CLAUDE_PROJECT_DIR) return join(process.env.CLAUDE_PROJECT_DIR, POLICY_RELATIVE_PATH);
+  let dir = resolve(typeof input.cwd === "string" && input.cwd ? input.cwd : process.cwd());
+  for (;;) {
+    const candidate = join(dir, POLICY_RELATIVE_PATH);
+    if (existsSync(candidate)) return candidate;
+    const parent = dirname(dir);
+    if (parent === dir) return null;
+    dir = parent;
+  }
+}
+
 function readInput() {
   try {
     return JSON.parse(readFileSync(0, "utf8") || "null");
@@ -47,14 +65,16 @@ function main() {
   }
 
   const event = input.hook_event_name;
-  const projectDir = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
-  const policyPath = process.env.BLASTRADIUS_GUARD_POLICY || join(projectDir, POLICY_RELATIVE_PATH);
-  if (!existsSync(policyPath)) return; // Not configured for this project.
+  const policyPath = findPolicyPath(input);
+  if (!policyPath || !existsSync(policyPath)) return; // Not configured for this project.
 
   try {
     const policy = JSON.parse(readFileSync(policyPath, "utf8"));
     if (policy?.schema !== GUARD_SCHEMA) {
       throw new Error(`unsupported policy schema ${JSON.stringify(policy?.schema)}`);
+    }
+    if (typeof input.tool_name !== "string" || input.tool_name.trim() === "") {
+      throw new Error("the hook input has no tool name");
     }
     const stateFile = stateFileFor(input.session_id);
     const state = parseState(existsSync(stateFile) ? readFileSync(stateFile, "utf8") : "");

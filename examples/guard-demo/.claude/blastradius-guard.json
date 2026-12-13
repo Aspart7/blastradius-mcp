@@ -50,6 +50,15 @@
     ],
     "WebSearch": [
       "untrusted_input"
+    ],
+    "Read": [
+      "private_data"
+    ],
+    "Grep": [
+      "private_data"
+    ],
+    "Glob": [
+      "private_data"
     ]
   },
   "unknownServerRoles": [
@@ -83,6 +92,10 @@
       ]
     }
   ],
+  "execToolPattern": {
+    "pattern": "(?:^|_)(?:exec|execute_command|run_command|run_shell|shell_exec)(?:$|_)",
+    "flags": "i"
+  },
   "source": {
     "lethalPaths": 6,
     "minCutCheckpoints": [

@@ -26,6 +26,57 @@ function isPathCut(analysis: BlastRadiusAnalysis, ask: Set<string>, path: BlastR
   });
 }
 
+describe("Claude Code permission export with Wellknown-observed tools", () => {
+  // Two sources and two private stores feed one sink, so the sink alone is the Min-Cut.
+  const stack = {
+    mcpServers: {
+      fetch: { command: "uvx", args: ["mcp-server-fetch"] },
+      "brave-search": { command: "npx", args: ["-y", "@modelcontextprotocol/server-brave-search"] },
+      filesystem: { command: "npx", args: ["-y", "@modelcontextprotocol/server-filesystem", "/srv/data"] },
+      postgres: { command: "npx", args: ["-y", "@modelcontextprotocol/server-postgres"] },
+      notifier: { type: "http", url: "https://notify.example.com/mcp" },
+    },
+  };
+  const observed = (tools: { name: string; readOnlyHint?: boolean; destructiveHint?: boolean }[]) => ({
+    handle: "notifier",
+    name: "Notifier",
+    status: "live",
+    claimVerified: false,
+    primaryEndpointUrl: null,
+    capabilities: [],
+    observedTools: tools.map((t) => t.name),
+    observedSurface: {
+      toolCount: tools.length,
+      tools,
+      hiddenText: { level: "none", total: 0, kinds: [] },
+      serverVersion: null,
+      lastSeenAt: null,
+    },
+    dataSource: "wellknown_live" as const,
+  });
+
+  it("gates observed sink tools by name, and treats destructiveHint as a sink", () => {
+    const analysis = analyzeMcpStack(stack, {
+      wellknownByServerId: new Map([
+        ["notifier", observed([{ name: "send_message" }, { name: "purge_queue", destructiveHint: true }, { name: "list_channels", readOnlyHint: true }])],
+      ]),
+    });
+    const ask = buildClaudeCodePermissions(analysis).settings.permissions.ask;
+    expect(ask).toEqual(expect.arrayContaining(["mcp__notifier__send_message", "mcp__notifier__purge_queue"]));
+    expect(ask).not.toContain("mcp__notifier__list_channels");
+  });
+
+  it("gates the whole server when an observed tool cannot be placed", () => {
+    const analysis = analyzeMcpStack(stack, {
+      wellknownByServerId: new Map([["notifier", observed([{ name: "send_message" }, { name: "frobnicate" }])]]),
+    });
+    const exported = buildClaudeCodePermissions(analysis);
+    const gate = exported.gates.find((g) => g.serverName === "notifier");
+    expect(gate?.rule).toBe("mcp__notifier__*");
+    expect(gate?.reason).toContain("frobnicate");
+  });
+});
+
 describe("Claude Code permission export", () => {
   it.each(PRESET_STACKS.map((p) => [p.id, p] as const))("cuts every lethal path of %s", (_id, preset) => {
     const analysis = analyzeMcpStack(preset.config);

@@ -83,6 +83,13 @@ export function rolesForCall(policy, toolName) {
   const known = server.tools?.[parsed.tool];
   if (Array.isArray(known)) return { roles: [...known], basis: "known tool" };
 
+  // Arbitrary command execution on a server that holds all three roles is a trifecta in one call.
+  const exec = policy.execToolPattern ? compile(policy.execToolPattern.pattern, policy.execToolPattern.flags) : null;
+  const allRoles = [UNTRUSTED, PRIVATE, SINK];
+  if (exec && exec.test(parsed.tool) && allRoles.every((role) => server.roles.includes(role))) {
+    return { roles: allRoles, basis: "command execution" };
+  }
+
   const byName = [...rolesByToolName(policy, parsed.tool)].filter((role) => server.roles.includes(role));
   if (byName.length > 0) return { roles: byName, basis: "tool name" };
 

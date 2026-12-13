@@ -4,7 +4,9 @@ import {
   enforcedGateForPath,
   selectSimulationPath,
 } from "@/lib/engine/claudeCode";
-import { classifyToolName, toolNameRuleSources } from "@/lib/engine/classifier";
+import { EXEC_TOOL, knownToolsOf, toolNameRuleSources } from "@/lib/engine/classifier";
+
+export { EXEC_TOOL, SAFE_METADATA_TOOL } from "@/lib/engine/classifier";
 import type { BlastRadiusAnalysis, ClassifiedServer, TaintRole } from "@/lib/engine/types";
 import {
   GUARD_SCHEMA,
@@ -29,6 +31,13 @@ export { callLabel } from "../../../plugins/blastradius/hooks/guard-core.mjs";
 export const RUNTIME_GUARD_POLICY_PATH = ".claude/blastradius-guard.json";
 export const GUARD_PLUGIN_MARKETPLACE = "Aspart7/blastradius-mcp";
 export const GUARD_PLUGIN_ID = "blastradius@blastradius";
+/** Install from a terminal: one command adds the marketplace and installs the plugin. */
+export const GUARD_PLUGIN_INSTALL_CLI = `claude plugin install blastradius --marketplace ${GUARD_PLUGIN_MARKETPLACE}`;
+/** Install from inside a Claude Code session: add the marketplace, then install from it. */
+export const GUARD_PLUGIN_INSTALL_SLASH = [
+  `/plugin marketplace add ${GUARD_PLUGIN_MARKETPLACE}`,
+  `/plugin install ${GUARD_PLUGIN_ID}`,
+] as const;
 
 export type RuntimeGuardPolicy = GuardPolicy & {
   source: { lethalPaths: number; minCutCheckpoints: string[]; staticAskRules: string[] };
@@ -36,16 +45,24 @@ export type RuntimeGuardPolicy = GuardPolicy & {
 
 const ROLE_ORDER: TaintRole[] = ["untrusted_input", "private_data", "exfiltration_sink"];
 
+function hasAllRoles(roles: TaintRole[]): boolean {
+  return ROLE_ORDER.every((role) => roles.includes(role));
+}
+
+/**
+ * Roles of the tools the analysis knows. A tool is written with an empty role list only when it is
+ * provably harmless (the server annotates it `readOnlyHint`, or it is a listing/health call); any
+ * other tool the name rules cannot place is left out, so the guard falls back to the server's roles.
+ */
 function knownTools(server: ClassifiedServer): Record<string, TaintRole[]> {
-  const readOnlyObserved = new Set(
-    (server.wellknown?.observedSurface?.tools ?? []).filter((t) => t.readOnlyHint === true).map((t) => t.name)
-  );
-  const names = new Set([...server.declaredTools, ...(server.wellknown?.observedTools ?? [])]);
   const tools: Record<string, TaintRole[]> = {};
-  for (const tool of names) {
-    tools[claudeCodeName(tool)] = classifyToolName(tool).filter(
-      (role) => server.roles.includes(role) && !(role === "exfiltration_sink" && readOnlyObserved.has(tool))
-    );
+  for (const tool of knownToolsOf(server)) {
+    // Only roles the analysis gave the server (a destructiveHint tool already made it a sink).
+    const roles = new Set(tool.roles.filter((role) => server.roles.includes(role)));
+    if (EXEC_TOOL.test(tool.name) && hasAllRoles(server.roles)) ROLE_ORDER.forEach((role) => roles.add(role));
+
+    if (roles.size > 0) tools[claudeCodeName(tool.name)] = ROLE_ORDER.filter((role) => roles.has(role));
+    else if (tool.provenHarmless) tools[claudeCodeName(tool.name)] = [];
   }
   return tools;
 }
@@ -65,13 +82,21 @@ export function buildRuntimeGuardPolicy(analysis: BlastRadiusAnalysis): RuntimeG
     generatedAt: analysis.analyzedAt,
     mode: "ask",
     servers,
-    // Claude Code's own web tools bring untrusted content into the session too.
-    nativeTools: { WebFetch: ["untrusted_input"], WebSearch: ["untrusted_input"] },
+    // Claude Code's own tools: web tools bring untrusted content in, file tools read private data
+    // (a `.env` read with the built-in Read counts as much as one through an MCP filesystem server).
+    nativeTools: {
+      WebFetch: ["untrusted_input"],
+      WebSearch: ["untrusted_input"],
+      Read: ["private_data"],
+      Grep: ["private_data"],
+      Glob: ["private_data"],
+    },
     // Same fail-safe as the analyzer for a remote endpoint with no other signals.
     unknownServerRoles: ["untrusted_input", "exfiltration_sink"],
     // BlastRadius itself only reads the config it is given.
     ignoreServers: ["^blastradius$", "^plugin_blastradius_"],
     toolNameRules: toolNameRuleSources(),
+    execToolPattern: { pattern: EXEC_TOOL.source, flags: EXEC_TOOL.flags },
     source: {
       lethalPaths: analysis.totalAttackPaths,
       minCutCheckpoints: analysis.minCut.checkpoints.map((cp) => cp.serverName),
@@ -79,6 +104,11 @@ export function buildRuntimeGuardPolicy(analysis: BlastRadiusAnalysis): RuntimeG
     },
   };
 }
+
+/** Only MCP tools can be outbound sinks, so the per-call decision runs on them alone. */
+export const GUARD_PRE_MATCHER = "mcp__.*";
+/** Taint is recorded from MCP tools and from the built-ins that read the web or local files. */
+export const GUARD_POST_MATCHER = "mcp__.*|WebFetch|WebSearch|Read|Grep|Glob";
 
 /** Hook wiring for a project that copies the two guard scripts instead of installing the plugin. */
 export function runtimeGuardHooksSettings(): Record<string, unknown> {
@@ -89,11 +119,10 @@ export function runtimeGuardHooksSettings(): Record<string, unknown> {
     timeout: 10,
     ...(onFailure ? { onFailure: "block" } : {}),
   });
-  const matcher = "mcp__.*|WebFetch|WebSearch";
   return {
     hooks: {
-      PreToolUse: [{ matcher, hooks: [handler(true)] }],
-      PostToolUse: [{ matcher, hooks: [handler(false)] }],
+      PreToolUse: [{ matcher: GUARD_PRE_MATCHER, hooks: [handler(true)] }],
+      PostToolUse: [{ matcher: GUARD_POST_MATCHER, hooks: [handler(false)] }],
     },
   };
 }

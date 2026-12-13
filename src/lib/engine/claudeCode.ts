@@ -1,4 +1,4 @@
-import { classifyToolName } from "@/lib/engine/classifier";
+import { knownToolsOf } from "@/lib/engine/classifier";
 import type { AttackPath, BlastRadiusAnalysis, ClassifiedServer, TaintRole } from "@/lib/engine/types";
 
 /**
@@ -55,8 +55,18 @@ function rolesOnPath(path: AttackPath, serverId: string): TaintRole[] {
   return roles;
 }
 
+/** Declared and Wellknown-observed tools that carry `role`, honoring readOnlyHint / destructiveHint. */
 function toolsForRole(server: ClassifiedServer, role: TaintRole): string[] {
-  return server.declaredTools.filter((tool) => classifyToolName(tool).includes(role));
+  return knownToolsOf(server)
+    .filter((tool) => tool.roles.includes(role))
+    .map((tool) => tool.name);
+}
+
+/** Observed tools nothing can place: a per-tool rule set would leave them ungated, so gate the server. */
+function unplacedObservedTools(server: ClassifiedServer): string[] {
+  return knownToolsOf(server)
+    .filter((tool) => tool.source === "observed" && tool.roles.length === 0 && !tool.provenHarmless)
+    .map((tool) => tool.name);
 }
 
 export interface ToolLevelFriction {
@@ -73,7 +83,7 @@ export interface ToolLevelFriction {
 export function toolLevelFriction(analysis: BlastRadiusAnalysis): ToolLevelFriction | null {
   const exported = buildClaudeCodePermissions(analysis);
   if (exported.gates.length === 0 || exported.gates.some((g) => g.tool === null)) return null;
-  const total = analysis.servers.reduce((sum, s) => sum + s.declaredTools.length, 0);
+  const total = analysis.servers.reduce((sum, s) => sum + knownToolsOf(s).length, 0);
   if (total === 0) return null;
   const asked = exported.settings.permissions.ask.length;
   return { asked, total, reductionPct: Math.round((1 - asked / total) * 100) };
@@ -149,6 +159,8 @@ export function buildClaudeCodePermissions(analysis: BlastRadiusAnalysis): Claud
     const roles = byRole && !wholeServerFallback ? [...byRole.keys()] : [];
     const gatedTools = new Set<string>();
     let wholeServer = roles.length === 0;
+    const known = knownToolsOf(server);
+    const unplaced = unplacedObservedTools(server);
 
     for (const role of roles) {
       const tools = toolsForRole(server, role);
@@ -156,7 +168,7 @@ export function buildClaudeCodePermissions(analysis: BlastRadiusAnalysis): Claud
       tools.forEach((tool) => gatedTools.add(tool));
     }
 
-    if (wholeServer) {
+    if (wholeServer || unplaced.length > 0) {
       const severed = byRole ? [...byRole.values()].reduce((a, b) => a + b, 0) : checkpoint.pathsSevered;
       gates.push({
         rule: `mcp__${serverName}__*`,
@@ -165,19 +177,21 @@ export function buildClaudeCodePermissions(analysis: BlastRadiusAnalysis): Claud
         gatedRole: roles[0] ?? checkpoint.roles[0] ?? "exfiltration_sink",
         pathsSevered: severed,
         reason:
-          server.declaredTools.length === 0
-            ? "No declared tool list: every tool on this server asks for approval."
-            : "Role inferred from server identity, not a specific tool: every tool asks for approval.",
+          known.length === 0
+            ? "No declared or observed tool list: every tool on this server asks for approval."
+            : unplaced.length > 0 && !wholeServer
+              ? `Wellknown observed tools no rule can place (${unplaced.slice(0, 3).join(", ")}): every tool asks for approval.`
+              : "Role inferred from server identity, not a specific tool: every tool asks for approval.",
       });
       continue;
     }
 
-    for (const tool of server.declaredTools) {
+    for (const { name: tool, roles: toolRoles } of known) {
       if (!gatedTools.has(tool)) {
         ungated.push(`mcp__${serverName}__${claudeCodeName(tool)}`);
         continue;
       }
-      const role = roles.find((r) => classifyToolName(tool).includes(r)) ?? roles[0]!;
+      const role = roles.find((r) => toolRoles.includes(r)) ?? roles[0]!;
       gates.push({
         rule: `mcp__${serverName}__${claudeCodeName(tool)}`,
         serverName: server.name,
