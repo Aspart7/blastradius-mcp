@@ -4,12 +4,13 @@
 <meta charset="utf-8" />
 <title>BlastRadius — Cover</title>
 <!--
-  16:9 cover (1920×1080), rendered to BlastRadius-cover-16x9.png by scripts/render-pitch.mjs.
-  The 12 strands are the 12 real lethal paths of the Engineering Copilot preset
-  (3 untrusted sources × 2 private stores × 2 sinks); the amber bars are its Min-Cut gates.
+  16:9 cover (1920×1080) over the 3D render cover-render.webp (1344×756, scaled ×1.4286).
+  Rendered to BlastRadius-cover-16x9.png by scripts/render-pitch.mjs.
+  Fixes on top of the render: crisp vector logo and text, the composition message and the
+  12 → 3 → 0 B result, role captions on the scene, and the rings around the protected sink
+  recolored from red (looked like it was hit) to green (nothing got out).
 -->
 <style>
-  /* Bahnschrift is a variable font (wdth 75-100, wght 300-700); loading the file directly exposes both axes. */
   @font-face {
     font-family: "BR Display";
     src: url("file:///C:/Windows/Fonts/bahnschrift.ttf") format("truetype"), local("Bahnschrift");
@@ -17,173 +18,97 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --ground: #06080d;
-    --ink: #eef2f7;
-    --muted: #8a96a8;
-    --faint: #4a5566;
+    --ground: #090c11;
+    --ink: #f1f4f8;
+    --muted: #9aa6b6;
+    --faint: #5b6678;
     --rose: #f43f5e;
     --amber: #f59e0b;
     --emerald: #10b981;
     --sky: #38bdf8;
-    --display: "BR Display", "Bahnschrift", "DIN Alternate", "Barlow Condensed", "Segoe UI", sans-serif;
+    --display: "BR Display", "Bahnschrift", "Segoe UI", sans-serif;
     --text: "Segoe UI", "Inter", system-ui, sans-serif;
   }
   html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ground); color: var(--ink); }
-  .stage {
-    position: relative; width: 1920px; height: 1080px;
+  .stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+  .layer { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+  img.layer { object-fit: cover; }
+
+  /* The sink's rings, recolored rose → emerald inside a soft ellipse; the gray tower is unaffected. */
+  img.safe-rings {
+    filter: hue-rotate(158deg) saturate(0.95);
+    -webkit-mask-image: radial-gradient(300px 158px at 1632px 860px, #000 78%, transparent 100%);
+    mask-image: radial-gradient(300px 158px at 1632px 860px, #000 78%, transparent 100%);
+  }
+
+  /* Text side: hide the baked-in, upscaled lettering and give the copy a quiet ground. */
+  .ground {
     background:
-      radial-gradient(760px 620px at 1622px 540px, rgba(244, 63, 94, 0.17), transparent 70%),
-      radial-gradient(620px 520px at 1070px 520px, rgba(56, 189, 248, 0.07), transparent 70%),
-      radial-gradient(900px 600px at 0 1080px, rgba(16, 185, 129, 0.05), transparent 70%),
-      var(--ground);
+      linear-gradient(90deg, #090c11 0, #090c11 815px, rgba(9, 12, 17, 0) 905px),
+      radial-gradient(700px 420px at 1940px 1100px, rgba(244, 63, 94, 0.10), transparent 70%);
   }
-  svg.field { position: absolute; inset: 0; }
 
-  .copy { position: absolute; left: 132px; top: 118px; width: 820px; }
-  .brand { display: flex; align-items: center; gap: 22px; }
-  .brand b {
-    font-family: var(--display); font-weight: 600; font-stretch: 87.5%;
-    font-size: 54px; letter-spacing: 0.005em;
-  }
+  .copy { position: absolute; left: 124px; top: 0; height: 1080px; width: 760px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 30px; }
+  .wordmark { font-family: var(--text); font-weight: 700; font-size: 118px; letter-spacing: -0.035em; line-height: 1; }
+  .wordmark span { color: var(--rose); }
   h1 {
-    margin-top: 118px; font-family: var(--display); font-stretch: 75%;
-    font-size: 160px; line-height: 0.9; letter-spacing: -0.01em; white-space: nowrap;
+    margin-top: 44px; font-family: var(--display); font-stretch: 80%; font-weight: 400;
+    font-size: 64px; line-height: 1.04; color: var(--muted); letter-spacing: 0.002em;
   }
-  h1 .alone { display: block; font-weight: 300; font-stretch: 75%; color: var(--muted); }
-  h1 .together { display: block; font-weight: 700; font-stretch: 75%; color: var(--ink); }
-  p.lede {
-    margin-top: 48px; max-width: 690px;
-    font-family: var(--text); font-size: 30px; line-height: 1.45; color: #a3aebd;
+  h1 b { display: block; font-weight: 700; color: var(--ink); }
+  p.what { margin-top: 26px; font-family: var(--text); font-size: 28px; line-height: 1.45; color: #aeb8c6; max-width: 640px; }
+  p.result {
+    margin-top: 46px; padding-top: 30px; border-top: 1px solid #1e2632;
+    font-family: var(--display); font-stretch: 87.5%; font-size: 33px; color: var(--muted); letter-spacing: 0.005em;
   }
+  p.result b { font-weight: 700; }
+  p.result .n12 { color: var(--rose); } p.result .n3 { color: var(--amber); } p.result .n0 { color: var(--emerald); }
+  p.result i { font-style: normal; color: var(--faint); padding: 0 10px; }
 
-  .foot {
-    position: absolute; left: 132px; right: 132px; bottom: 84px;
-    display: flex; justify-content: space-between; align-items: baseline;
-    font-family: var(--text); font-size: 22px; color: var(--faint);
-  }
-  .foot .url { color: var(--muted); font-family: var(--display); font-stretch: 87.5%; font-size: 26px; letter-spacing: 0.01em; }
-  .foot em { font-style: normal; color: var(--muted); }
+  .url { position: absolute; left: 124px; bottom: 70px; font-family: var(--display); font-stretch: 87.5%; font-size: 25px; color: var(--faint); letter-spacing: 0.01em; }
+
+  /* Role captions pinned to the objects in the render. */
+  .tag { position: absolute; font-family: var(--display); font-stretch: 87.5%; font-weight: 600; font-size: 25px; white-space: nowrap; }
+  .tag small { display: block; font-weight: 400; font-size: 19px; color: var(--muted); margin-top: 2px; }
+  .tag::before { content: ""; position: absolute; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 12px currentColor; }
+  .t-untrusted { left: 760px; top: 205px; color: var(--sky); text-align: right; }
+  .t-untrusted::before { right: -22px; top: 10px; }
+  .t-private { left: 1312px; top: 262px; color: var(--amber); }
+  .t-private::before { left: -22px; top: 10px; }
+  .t-gate { left: 1548px; top: 318px; color: var(--amber); }
+  .t-gate::before { left: -22px; top: 10px; }
+  .t-sink { left: 1762px; top: 628px; color: var(--emerald); text-align: left; }
+  .t-sink::before { left: -22px; top: 10px; }
+  .lead { position: absolute; height: 1px; transform-origin: 0 0; }
 </style>
 </head>
 <body>
 <div class="stage">
-  <svg class="field" id="field" width="1920" height="1080" viewBox="0 0 1920 1080"></svg>
+  <img class="layer" src="cover-render.webp" alt="" />
+  <img class="layer safe-rings" src="cover-render.webp" alt="" />
+  <div class="layer ground"></div>
 
   <div class="copy">
     <div class="brand">
-      <svg width="74" height="74" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <circle cx="32" cy="32" r="28" stroke="#f43f5e" stroke-width="3" opacity=".35"/>
-        <circle cx="32" cy="32" r="18" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 5" opacity=".8"/>
-        <circle cx="32" cy="32" r="7.5" fill="#f43f5e"/>
-        <path d="M32 3v10M32 51v10M3 32h10M51 32h10" stroke="#e6ebf5" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+      <svg width="112" height="112" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="22" stroke="#f43f5e" stroke-width="2.6"/>
+        <circle cx="32" cy="32" r="13" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="4.2 3.4"/>
+        <circle cx="32" cy="32" r="5" fill="#f43f5e"/>
+        <path d="M32 2v12M32 50v12M2 32h12M50 32h12" stroke="#d7dde6" stroke-opacity=".85" stroke-width="2.2" stroke-linecap="round"/>
       </svg>
-      <b>BlastRadius</b>
     </div>
-
-    <h1><span class="alone">Safe alone.</span><span class="together">Lethal together.</span></h1>
-
-    <p class="lede">
-      Maps every data-leak chain across your MCP servers, cuts them all with the fewest human approvals,
-      and enforces the cut inside Claude Code.
-    </p>
+    <div class="wordmark" style="margin-top: 30px">Blast<span>Radius</span></div>
+    <h1>Safe MCP servers.<b>Lethal together.</b></h1>
+    <p class="what">Min-Cut guard for multi-MCP agents: finds every data-leak chain, cuts them all with the fewest human approvals.</p>
+    <p class="result"><b class="n12">12</b> lethal chains<i>→</i><b class="n3">3</b> approvals<i>→</i><b class="n0">0 bytes</b> leaked</p>
   </div>
+  <div class="url">blastradius-beta.vercel.app</div>
 
-  <div class="foot">
-    <span class="url">blastradius-beta.vercel.app</span>
-    <span>Built for <em>Agent Stack 48</em> with <em>Wellknown</em> and <em>Sandcovery</em></span>
-  </div>
+  <div class="tag t-untrusted">Untrusted input<small>web page, issue</small></div>
+  <div class="tag t-private">Private data<small>repo, .env</small></div>
+  <div class="tag t-gate">Human approval<small>the Min-Cut gate</small></div>
+  <div class="tag t-sink">0 bytes out<small>sink stays clean</small></div>
 </div>
-
-<script>
-  // Engineering Copilot preset: every (source, private, sink) triple is one lethal path.
-  const NS = "http://www.w3.org/2000/svg";
-  const svg = document.getElementById("field");
-  const el = (tag, attrs, parent = svg) => {
-    const node = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    parent.appendChild(node);
-    return node;
-  };
-
-  const X = { source: 1078, private: 1362, gate: 1622, sink: 1718 };
-  const sources = [{ name: "fetch", y: 318 }, { name: "github", y: 540 }, { name: "slack", y: 762 }];
-  const privates = [{ name: "filesystem", y: 418 }, { name: "github", y: 662 }];
-  const sinks = [{ name: "github", y: 432 }, { name: "slack", y: 648 }];
-  const GATE_CENTER = { x: X.gate, y: 540 };
-
-  const defs = el("defs", {});
-  const grad = el("linearGradient", { id: "strand", gradientUnits: "userSpaceOnUse", x1: X.source, y1: 0, x2: X.gate, y2: 0 }, defs);
-  [["0", "#38bdf8"], ["0.48", "#f59e0b"], ["1", "#f43f5e"]].forEach(([o, c]) => el("stop", { offset: o, "stop-color": c }, grad));
-  const glow = el("filter", { id: "glow", x: "-20%", y: "-20%", width: "140%", height: "140%" }, defs);
-  el("feGaussianBlur", { stdDeviation: 7 }, glow);
-  const soft = el("filter", { id: "soft", x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs);
-  el("feGaussianBlur", { stdDeviation: 14 }, soft);
-  const ringFade = el("radialGradient", { id: "ringFade", gradientUnits: "userSpaceOnUse", cx: GATE_CENTER.x, cy: GATE_CENTER.y, r: 640 }, defs);
-  [["0", "#f43f5e", "0.55"], ["0.6", "#f43f5e", "0.16"], ["1", "#f43f5e", "0"]].forEach(([o, c, a]) =>
-    el("stop", { offset: o, "stop-color": c, "stop-opacity": a }, ringFade)
-  );
-
-  // Blast-radius rings around the cut: the damage the gates contain.
-  const rings = el("g", { fill: "none", stroke: "url(#ringFade)" });
-  [110, 200, 300, 410, 530, 660].forEach((r, i) =>
-    el("circle", { cx: GATE_CENTER.x, cy: GATE_CENTER.y, r, "stroke-width": i === 0 ? 2 : 1.4, "stroke-dasharray": i % 2 ? "2 10" : "none" }, rings)
-  );
-
-  // Twelve strands, spread so each one stays readable where it meets a node.
-  const paths = [];
-  sources.forEach((s, si) => privates.forEach((p, pi) => sinks.forEach((k, ki) => paths.push({ s, p, k, si, pi, ki }))));
-  const bySource = new Map(), byPrivate = new Map(), bySink = new Map();
-  const slot = (map, key) => { const n = map.get(key) ?? 0; map.set(key, n + 1); return n; };
-  const strands = paths.map(({ s, p, k, si, pi, ki }) => {
-    const a = slot(bySource, si), b = slot(byPrivate, pi), c = slot(bySink, ki);
-    const y0 = s.y + (a - 1.5) * 9, y1 = p.y + (b - 2.5) * 8, y2 = k.y + (c - 2.5) * 11;
-    const m1 = (X.source + X.private) / 2, m2 = (X.private + X.gate) / 2;
-    return `M${X.source} ${y0} C${m1} ${y0}, ${m1} ${y1}, ${X.private} ${y1} C${m2 - 20} ${y1}, ${m2 + 10} ${y2}, ${X.gate - 10} ${y2}`;
-  });
-  const glowLayer = el("g", { fill: "none", stroke: "url(#strand)", "stroke-width": 6, opacity: 0.45, filter: "url(#glow)" });
-  const lineLayer = el("g", { fill: "none", stroke: "url(#strand)", "stroke-width": 2.2, "stroke-linecap": "round", opacity: 0.95 });
-  strands.forEach((d) => { el("path", { d }, glowLayer); el("path", { d }, lineLayer); });
-
-  // Nodes: a dot per server, label above, colored by the role it plays in this column.
-  const label = (x, y, text, fill, anchor = "middle", size = 25, weight = 600) => {
-    const t = el("text", { x, y, fill, "text-anchor": anchor, "font-family": "'BR Display', Bahnschrift, 'Segoe UI', sans-serif", "font-size": size, "font-weight": weight, style: "font-stretch: 87.5%" });
-    t.textContent = text;
-    return t;
-  };
-  const node = (x, y, color, name, dim = false) => {
-    el("circle", { cx: x, cy: y, r: 26, fill: color, opacity: dim ? 0.05 : 0.18, filter: "url(#soft)" });
-    el("circle", { cx: x, cy: y, r: 11, fill: "#06080d", stroke: color, "stroke-width": 3, opacity: dim ? 0.45 : 1 });
-    el("circle", { cx: x, cy: y, r: 4.5, fill: color, opacity: dim ? 0.45 : 1 });
-    label(x, y - 46, name, dim ? "#6b7687" : "#eef2f7");
-  };
-  sources.forEach((s) => node(X.source, s.y, "#38bdf8", s.name));
-  privates.forEach((p) => node(X.private, p.y, "#f59e0b", p.name));
-  sinks.forEach((k) => node(X.sink, k.y, "#f43f5e", k.name, true));
-
-  // The cut: one amber gate per Min-Cut server, every strand ends on it.
-  sinks.forEach((k) => {
-    el("rect", { x: X.gate - 6, y: k.y - 52, width: 12, height: 104, rx: 6, fill: "#f59e0b", opacity: 0.35, filter: "url(#glow)" });
-    el("rect", { x: X.gate - 4, y: k.y - 50, width: 8, height: 100, rx: 4, fill: "#f59e0b" });
-    // Nothing crosses: a faint, broken trace where the leak would have gone.
-    el("path", { d: `M${X.gate + 14} ${k.y} H${X.sink - 20}`, stroke: "#4a5566", "stroke-width": 2, "stroke-dasharray": "3 7", "stroke-linecap": "round" });
-  });
-  label(X.sink + 36, sinks[0].y + 9, "0 B out", "#10b981", "start", 27, 700);
-  label(X.sink + 36, sinks[1].y + 9, "0 B out", "#10b981", "start", 27, 700);
-
-  // Column captions: what each role means, in plain words.
-  const captionY = 858;
-  [
-    [X.source, "#38bdf8", "Reads the open web"],
-    [X.private, "#f59e0b", "Reads your private data"],
-    [X.gate + 50, "#f43f5e", "Can send data out"],
-  ].forEach(([x, color, text]) => label(x, captionY, text, color, "middle", 22, 400));
-
-  // The result, as one sentence under the field.
-  const sum = el("text", { x: 1788, y: 918, "text-anchor": "end", "font-family": "'Segoe UI', sans-serif", "font-size": 27, fill: "#8a96a8" });
-  [["12", "#eef2f7", 700], [" lethal chains, cut by ", null, 400], ["3", "#f59e0b", 700], [" approvals, ", null, 400], ["0 bytes", "#10b981", 700], [" leaked in the sandbox", null, 400]].forEach(([t, fill, w]) => {
-    const span = el("tspan", { "font-weight": w, ...(fill ? { fill } : {}) }, sum);
-    span.textContent = t;
-  });
-</script>
 </body>
 </html>

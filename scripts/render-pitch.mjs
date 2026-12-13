@@ -1,4 +1,4 @@
-// Renders the pitch deck (PDF) and the 16:9 cover (PNG) with headless Chrome/Edge.
+// Renders the pitch deck (PDF) and the 16:9 covers (PNG) with headless Chrome/Edge.
 // Registry numbers come from src/data/registry-insights.json (produced by `npm run scan:registry`).
 // Usage: node scripts/render-pitch.mjs
 import { execFileSync } from "node:child_process";
@@ -50,13 +50,20 @@ execFileSync(browser, [
   `--print-to-pdf=${resolve(pitch, "BlastRadius-pitch-deck.pdf")}`,
   pathToFileURL(resolve(pitch, "deck.html")).href,
 ]);
-execFileSync(browser, [
-  ...common,
-  "--window-size=1920,1080",
-  // cover.html loads the Bahnschrift variable font from disk for its width axis.
-  "--allow-file-access-from-files",
-  "--virtual-time-budget=3000",
-  `--screenshot=${resolve(pitch, "BlastRadius-cover-16x9.png")}`,
-  pathToFileURL(resolve(pitch, "cover.html")).href,
-]);
+// Covers load the Bahnschrift variable font (width axis) and the 3D render from disk.
+const covers = [
+  ["cover.html", "BlastRadius-cover-16x9.png"],
+  ["cover-strands.html", "BlastRadius-cover-strands.png"],
+];
+for (const [page, png] of covers) {
+  execFileSync(browser, [
+    ...common,
+    "--window-size=1920,1080",
+    "--force-device-scale-factor=1",
+    "--allow-file-access-from-files",
+    "--virtual-time-budget=3000",
+    `--screenshot=${resolve(pitch, png)}`,
+    pathToFileURL(resolve(pitch, page)).href,
+  ]);
+}
 console.log("rendered", tokens);
