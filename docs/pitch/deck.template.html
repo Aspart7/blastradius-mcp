@@ -193,7 +193,7 @@ exactly this outbound call.
 // same guard code in the hook, the Workbench
 // replay and the tests · append-only taint log</pre>
   </div>
-  <div class="footer"><span>/plugin install blastradius --marketplace Aspart7/blastradius-mcp · /blastradius:audit-mcp-stack</span><span>Human+Tech · Area 04</span></div>
+  <div class="footer"><span>claude plugin install blastradius --marketplace Aspart7/blastradius-mcp · /blastradius:audit-mcp-stack</span><span>Human+Tech · Area 04</span></div>
 </section>
 
 <!-- 7. Proof -->
@@ -221,19 +221,19 @@ exactly this outbound call.
   <div class="footer"><span>Replays a three-server chain (fetch → github → slack), gated exactly where Claude Code asks</span><span>executionMode: sandcovery_live</span></div>
 </section>
 
-<!-- 7. Wellknown -->
+<!-- 8. Wellknown -->
 <section class="slide">
   <p class="eyebrow"><b>07</b> · Wellknown as the source of truth</p>
   <h2>Observed facts in, invented risk out</h2>
   <div class="grid g3">
     <div class="card"><h3>Identity, not name</h3><ul><li>A registry record counts only if it ships the same npm package or serves the same endpoint</li><li>Look-alikes stay info-only "weak matches" (live data: 18 → 12 true paths)</li></ul></div>
     <div class="card"><h3>What was observed</h3><ul><li>Live <span class="mono">tools/list</span> with readOnly / destructive annotations</li><li>OAuth scopes the endpoint advertises (<span class="mono">slack:write</span> → sink)</li><li>Hidden-text scan → tool-poisoning signal</li></ul></div>
-    <div class="card"><h3>Closing the loop</h3><ul><li>Safer live replacements via <span class="mono">resolve</span>, re-scored in one click</li><li>BlastRadius itself is <b style="color:var(--safe)">registered and ownership-verified</b> on Wellknown</li><li>Registry-wide scan (slide 02)</li></ul></div>
+    <div class="card"><h3>Closing the loop</h3><ul><li>Live replacements via <span class="mono">resolve</span>, each re-analyzed in your stack: offered only if the risk really drops</li><li>BlastRadius itself is <b style="color:var(--safe)">registered and ownership-verified</b> on Wellknown</li><li>Registry-wide scan (slide 02)</li></ul></div>
   </div>
   <div class="footer"><span>search · resolve · agents/{id} · agents/{id}/tools · claims</span><span>7-min TTL cache · 120 req/min keyed</span></div>
 </section>
 
-<!-- 8. Everywhere -->
+<!-- 9. Everywhere -->
 <section class="slide">
   <p class="eyebrow"><b>08</b> · Where it runs</p>
   <h2>In the browser, in the agent, in CI</h2>
@@ -245,11 +245,11 @@ exactly this outbound call.
   </div>
 <pre style="margin-top:44px">$ claude mcp add --transport http blastradius https://blastradius-beta.vercel.app/api/mcp
 <span class="k">tools:</span> analyze_mcp_stack · compute_min_cut_policy · simulate_blast_radius · find_safer_mcp_alternatives
-<span class="k">plugin:</span> /plugin install blastradius --marketplace Aspart7/blastradius-mcp</pre>
+<span class="k">plugin:</span> claude plugin install blastradius --marketplace Aspart7/blastradius-mcp</pre>
   <div class="footer"><span>Every result carries its provenance: *_live vs *_fallback</span><span>BlastRadius</span></div>
 </section>
 
-<!-- 9. Business -->
+<!-- 10. Business -->
 <section class="slide">
   <p class="eyebrow"><b>09</b> · Business value</p>
   <h2>Every company adopting agents needs this review</h2>
@@ -266,14 +266,14 @@ exactly this outbound call.
   <div class="footer"><span>BlastRadius</span><span>Business Value</span></div>
 </section>
 
-<!-- 10. Close -->
+<!-- 11. Close -->
 <section class="slide">
   <p class="eyebrow"><b>10</b> · Built in 48 hours, verified live</p>
   <h2>Find the chain. Cut it with the fewest human decisions. <span class="safe">Enforce it where the agent runs.</span></h2>
   <table>
     <tr><th>Check</th><th>Result</th></tr>
     <tr><td>Production smoke test</td><td><b>13 / 13</b> — Wellknown authenticated, Sandcovery live, Gemini live</td></tr>
-    <tr><td>Tests &amp; CI</td><td><b>115+ tests</b> (incl. the guard hook run end to end and the demo MCP servers over stdio), GitHub Actions on every push, dogfood gate against the live deployment</td></tr>
+    <tr><td>Tests &amp; CI</td><td><b>135+ tests</b> (incl. the guard hook run end to end and the demo MCP servers over stdio), GitHub Actions on every push, dogfood gate against the live deployment</td></tr>
     <tr><td>Honest provenance</td><td><b>Every adapter</b> labels live vs fallback; fallbacks are never shown as live</td></tr>
     <tr><td>Security</td><td>Allowlisted origins only (no SSRF) · 64 KB / 30-server caps · secrets stripped at parse</td></tr>
   </table>

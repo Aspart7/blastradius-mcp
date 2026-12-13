@@ -1,33 +1,31 @@
 # lablab.ai submission — copy-paste texts
 
-## Project title
-BlastRadius — Min-Cut Human Oversight for Multi-MCP Agent Stacks
+Form limits: title 5–50 characters, short description up to 255, long description 600–2000 characters and at least 100 words. Check with `node scripts/check-submission.mjs`.
 
-## Short description (≤ 255 chars)
+## Project title
+BlastRadius: Min-Cut Guard for Multi-MCP Agents
+
+## Short description
 Individually safe MCP servers combine into data-exfiltration chains. BlastRadius maps every cross-server Lethal Trifecta, cuts them with the fewest human approvals, and enforces the cut in Claude Code, asking only when a session turns dangerous.
 
 ## Long description
-**Problem.** Agents now run with many MCP servers at once. Each server passes review on its own — a web fetcher, a filesystem server, a Slack bot — but together they form the *Lethal Trifecta*: untrusted input → private data → an exfiltration sink. One injected sentence in a web page or GitHub issue can make the agent read secrets and post them out. Single-server scanners can't see this, and "ask before every tool call" collapses into alert fatigue.
+Agents now run many MCP servers at once. Each one passes review alone: a web fetcher, a filesystem server, a Slack bot. Together they form the Lethal Trifecta: untrusted input, private data and an exfiltration sink. One injected sentence in a web page can make the agent read secrets and post them out. Single-server scanners cannot see this, and approving every tool call ends in alert fatigue.
 
-**What BlastRadius does.**
-1. **Ingest** any `mcp.json` / `.mcp.json` / `claude_desktop_config.json` (env values are stripped at parse time).
-2. **Enrich from Wellknown** — but only when the registry record is provably the same server (same npm package or endpoint). It uses what Wellknown *observed* on the live server: the real `tools/list` with annotations, advertised OAuth scopes, the hidden-text (tool-poisoning) scan, liveness.
-3. **Analyze** every cross-server attack path and compute the **exact Min-Cut**: the smallest set of human checkpoints that severs 100% of paths.
-4. **Enforce at runtime** with the **flow guard**, a Claude Code plugin hook that keeps a per-session taint log and asks a human only when a call can send data out *and* the session already holds untrusted input and private data. The prompt names the calls that brought them in. On the reference stack it prompts once instead of three times across an attack, a routine and a research session, and still catches the attack. It fails closed. The same cut also exports as static Claude Code `permissions.ask` rules (12 lethal paths → 3 rules out of 11 tools), a human-oversight policy, a SHA-256 trust receipt, or a GitHub Action that fails risky PRs.
-5. **Prove** with **Sandcovery**: an ephemeral sandbox replays a three-server chain (fetch → GitHub → Slack) with a one-time canary and a real loopback HTTP collector — 1 request / 37 bytes leak before the policy, 0 after, gated by the very rule exported to Claude Code — and the sandbox is torn down with proof in the receipt.
-6. **Recommend** safer live replacements via Wellknown `resolve`, re-scored in one click.
+BlastRadius ingests any mcp.json or Claude config, strips secrets at parse time, and enriches each server from Wellknown only when the record is provably the same server, using what Wellknown observed live: the real tools/list with annotations, OAuth scopes and a hidden-text scan. It finds every cross-server attack path and computes the exact Min-Cut, the fewest human checkpoints that sever 100% of paths.
 
-**Everywhere.** Web Workbench on Vercel; a hosted remote MCP server with 4 tools, an audit prompt and a registry resource; a **Claude Code plugin** (`/plugin install blastradius --marketplace Aspart7/blastradius-mcp`) bundling an audit skill, an MCP-config reviewer agent, the flow-guard hooks and the hosted server; and a CI gate. An offline demo (`examples/guard-demo`) shows the guard stopping a poisoned-page chain in a real Claude Code session. BlastRadius is itself registered and ownership-verified on Wellknown.
+The cut is enforced where the agent runs. A Claude Code plugin ships a flow guard: hooks keep a per-session taint log and ask a human only when a call can send data out and the session already holds untrusted input and private data, naming the calls that brought them in. On the reference stack it prompts once instead of three times across three sessions and still catches the attack. It fails closed. The same cut exports as Claude Code ask rules, a hashed trust receipt or a CI gate.
 
-**Registry evidence.** Running the same engine over 300 live remote MCP servers sampled from Wellknown (population 39,744): only 8% are a full trifecta on their own, but 21% of random server pairs and 47% of random 4-server stacks contain a lethal path — the risk lives in the combination. Even counting only what Wellknown observed live (no inference), 6% of 4-server stacks are lethal.
+Sandcovery proves it: an ephemeral sandbox replays a three-server chain with a canary and a real loopback collector. 37 bytes leak before the policy, 0 after, and the teardown is recorded. Safer servers suggested by Wellknown are swapped in and re-analyzed, and only those that really lower the risk are offered.
 
-**Honest by design.** Every adapter reports its provenance (`wellknown_live` / `local_catalog_fallback`, `sandcovery_live` / `deterministic_fallback`, `gemini_live` / `deterministic_template`); a fallback is never shown as live. Live sandbox runs are rate-limited; only allowlisted origins are called (no SSRF); 115+ tests and CI on every push.
+Across 300 live remote MCP servers sampled from Wellknown, 8% are a trifecta alone, but 21% of random pairs and 47% of random 4-server stacks are lethal: the risk lives in the combination. Every adapter labels live and fallback results, and a fallback is never shown as live.
 
 ## Links
 - Live demo: https://blastradius-beta.vercel.app
 - Remote MCP: https://blastradius-beta.vercel.app/api/mcp
 - Repository: https://github.com/Aspart7/blastradius-mcp
 - Wellknown record: https://wellknown.network/agents/blastradius
+- Claude Code plugin (terminal): `claude plugin install blastradius --marketplace Aspart7/blastradius-mcp`
+- Claude Code plugin (inside Claude Code): `/plugin marketplace add Aspart7/blastradius-mcp`, then `/plugin install blastradius@blastradius`
 
 ## Track & bounties
 Track 02 — Tools & Toolkits for AI Agents · Wellknown · Sandcovery · Human+Tech Week (Area 04: Human+AI Collaboration & Trust)
@@ -36,6 +34,6 @@ Track 02 — Tools & Toolkits for AI Agents · Wellknown · Sandcovery · Human+
 Wellknown, Sandcovery, Claude Code, Model Context Protocol, Next.js 15, TypeScript, Vercel, Gemini, Zod, Vitest
 
 ## Sponsor-specific notes (for judges)
-- **Wellknown:** search, resolve, agents and agents/{id}/tools endpoints; identity-based matching; observed tools/scopes/hidden-text as classification evidence; TTL cache; BlastRadius submitted, claimed via `.well-known` proof and verified; registry-wide scan.
+- **Wellknown:** search, resolve, agents and agents/{id}/tools endpoints; identity-based matching; observed tools, annotations (`readOnlyHint`, `destructiveHint`), OAuth scopes and hidden text as classification evidence; every `resolve` suggestion is re-analyzed in the user's stack and offered only if it lowers the risk; TTL cache; BlastRadius submitted, claimed via `.well-known` proof and verified; registry-wide scan.
 - **Sandcovery:** REST API (create → exec → DELETE in `finally`), base64-only payloads, TTL clamp 60–180 s, real HTTP telemetry inside the sandbox (node or python3), teardown recorded in the receipt, per-IP and global rate limits with honest fallback.
-- **Human+Tech (Area 04):** minimum human decisions instead of approve-everything; the flow guard asks only at the moment a session becomes dangerous and explains which calls made it so (1 prompt instead of 3 on the reference sessions, attack still caught); the model is told when untrusted content enters; deny-on-timeout gate; a what-if "human override" replay shows exactly what the human is protecting; enforcement lives in the agent's own permission system.
+- **Human+Tech (Area 04):** minimum human decisions instead of approve-everything; the flow guard asks only at the moment a session becomes dangerous and explains which calls made it so (1 prompt instead of 3 on the reference sessions, attack still caught); built-in `Read` of a secret counts too; the model is told when untrusted content enters; deny-on-timeout gate; a what-if "human override" replay shows exactly what the human is protecting; enforcement lives in the agent's own permission system. 135+ tests and CI on every push.

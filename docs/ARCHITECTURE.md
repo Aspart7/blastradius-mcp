@@ -45,9 +45,22 @@ Meanwhile, naive "prompt the human on every tool call" policies destroy usabilit
   |  - mcp.json / Claude Config  |                           |  (Streamable HTTP via SDK)    |
   |  - Attack Graph + Min-Cut UI |                           |  - analyze_mcp_stack          |
   |  - Before/After Sandbox Diff |                           |  - compute_min_cut_policy     |
-  |  - Exportable Consent Policy |                           |  - simulate_blast_radius      |
-  +--------------+---------------+                           |  - find_safer_mcp_alternatives|
-                 |                                           +---------------+---------------+
+  |  - Verified Swap into Stack  |                           |  - simulate_blast_radius      |
+  |  - Flow Guard replay+exports |                           |  - find_safer_mcp_alternatives|
+  +--------------+---------------+                           |  prompt audit_mcp_stack       |
+                 |                                           |  resource registry-insights   |
+                 |                                           +-------+-------------+---------+
+                 |                                                   |             ^
+                 |                   +-------------------------------+-------------+---------+
+                 |                   |  Claude Code plugin (plugins/blastradius)             |
+                 |                   |  - /blastradius:audit-mcp-stack skill  ---------------+
+                 |                   |  - mcp-stack-reviewer agent                           |
+                 |                   |  - flow-guard hooks (local, per-session taint log):   |
+                 |                   |      PostToolUse mcp__* WebFetch WebSearch Read Grep  |
+                 |                   |      Glob -> record U/P taint;  PreToolUse mcp__* ->  |
+                 |                   |      ask when a sink call completes the trifecta      |
+                 |                   |  - reads .claude/blastradius-guard.json (from engine) |
+                 |                   +-------------------------------------------------------+
                  +-----------------------------+-----------------------------+
                                                v
   +------------------------------------------------------------------------------------------+
@@ -56,6 +69,7 @@ Meanwhile, naive "prompt the human on every tool call" policies destroy usabilit
   |  2. classifier.ts  -> Classify servers/tools into Taint Roles + risk weights             |
   |  3. graph.ts       -> Enumerate Lethal Trifecta paths + compute exact Min-Cut checkpoints|
   |  4. policy.ts      -> Generate minimal human-oversight policy & Trust Receipt            |
+  |  5. claudeCode.ts / runtimeGuard.ts -> static ask rules + flow-guard policy & replay    |
   +------------------+-------------------------+-------------------------+-------------------+
                      |                         |                         |
                      v                         v                         v
@@ -146,7 +160,7 @@ Implemented using `@modelcontextprotocol/sdk` (`McpServer` + `WebStandardStreama
 | `analyze_mcp_stack` | Parse an `mcp.json` string or server list, detect Lethal Trifecta paths, return blast-radius score and evidence. |
 | `compute_min_cut_policy` | Return the exact minimal human-approval checkpoints, exportable consent policy JSON, SHA-256 trust receipt, Claude Code `permissions.ask` rules (`src/lib/engine/claudeCode.ts`) and the runtime flow-guard policy with its session replay (`src/lib/engine/runtimeGuard.ts`). |
 | `simulate_blast_radius` | Execute Before-vs-After canary exfiltration simulation (Sandcovery live or honest fallback) and return a verifiable receipt. |
-| `find_safer_mcp_alternatives` | Query Wellknown `POST /api/v1/resolve` for narrower-scope, live MCP alternatives for a flagged server. |
+| `find_safer_mcp_alternatives` | Query Wellknown `POST /api/v1/resolve` for live MCP alternatives for a flagged server, dropping any with `code.execution` / `automation.orchestration` capabilities. (The Workbench's `/api/analyze` goes further: it swaps each suggestion in, re-analyzes the stack from the suggestion's own Wellknown record, and keeps only those that strictly lower the risk.) |
 
 - `POST /api/mcp`: JSON-RPC over stateless Streamable HTTP (`enableJsonResponse: true`); a fresh `McpServer` + transport pair is built per request because a stateless transport cannot be reused. Body capped at 256 KiB.
 - `GET /api/mcp`: secret-free discovery JSON (tools, presets, adapter capability flags, connection snippet). An SSE-only `GET` and `DELETE` return `405` (no standalone stream or sessions).
@@ -159,10 +173,10 @@ Implemented using `@modelcontextprotocol/sdk` (`McpServer` + `WebStandardStreama
 
 Static `permissions.ask` rules prompt on every call to a gated tool. The flow guard enforces the Min-Cut by data flow instead, inside Claude Code:
 
-- **Policy** (`.claude/blastradius-guard.json`, schema `blastradius.runtime-guard/v1`, built by `buildRuntimeGuardPolicy`): per server its roles and the roles of each known tool (declared or observed by Wellknown; `readOnlyHint` tools are never sinks), the classifier's tool-name rules as regex sources, Claude Code built-ins that bring untrusted content (`WebFetch`, `WebSearch`), roles for MCP servers missing from the analysis (untrusted input + sink, the analyzer's fail-safe), and servers to ignore (BlastRadius itself).
-- **Roles of a live call**: known tool → its roles; otherwise the tool's own name; otherwise every role of its server.
-- **Hooks** (`hooks/hooks.json`, matcher `mcp__.*|WebFetch|WebSearch`): `PostToolUse` appends the call's untrusted-input / private-data roles to an append-only JSONL log per session (race-safe for parallel calls) and, the first time untrusted content enters, adds context telling Claude it is data. `PreToolUse` returns `permissionDecision: "ask"` when the call carries the sink role and the session (plus the call itself) already holds untrusted input and private data, with a reason naming the calls that brought them in.
-- **Failure behaviour**: no policy file → silent; unreadable or wrong-schema policy → `ask` (fail closed); `onFailure: "block"` on `PreToolUse`.
+- **Policy** (`.claude/blastradius-guard.json`, schema `blastradius.runtime-guard/v1`, built by `buildRuntimeGuardPolicy`): per server its roles and the roles of each known tool (declared or observed by Wellknown; `readOnlyHint` tools are never sinks, `destructiveHint` tools always are; a tool nothing can place is left out so it falls back to its server's roles, and only listing calls and `readOnlyHint` tools are recorded with no role), the classifier's tool-name rules as regex sources, a command-execution pattern (`run_command`, `shell_exec`, …: all three roles on a server that has all three), Claude Code built-ins that bring untrusted content (`WebFetch`, `WebSearch`) or read private data (`Read`, `Grep`, `Glob`), roles for MCP servers missing from the analysis (untrusted input + sink, the analyzer's fail-safe), and servers to ignore (BlastRadius itself).
+- **Roles of a live call**: known tool → its roles; a command-execution name on an all-role server → all three; otherwise the tool's own name; otherwise every role of its server.
+- **Hooks** (`hooks/hooks.json`; `PreToolUse` matcher `mcp__.*`, the only possible sinks; `PostToolUse` matcher `mcp__.*|WebFetch|WebSearch|Read|Grep|Glob`): `PostToolUse` appends the call's untrusted-input / private-data roles to an append-only JSONL log per session (race-safe for parallel calls) and, the first time untrusted content enters, adds context telling Claude it is data. `PreToolUse` returns `permissionDecision: "ask"` when the call carries the sink role and the session (plus the call itself) already holds untrusted input and private data, with a reason naming the calls that brought them in.
+- **Failure behaviour**: the policy is `BLASTRADIUS_GUARD_POLICY`, else `$CLAUDE_PROJECT_DIR/.claude/blastradius-guard.json`, else the nearest one walking up from the session's cwd; none → silent; unreadable or wrong-schema policy, or a hook input without a tool name → `ask` (fail closed); `onFailure: "block"` on `PreToolUse`.
 - **One implementation**: the decision logic is `hooks/guard-core.mjs`, dependency-free, run by the hook and imported by the Workbench replay (`replayGuardScenarios`: attack, routine, research sessions over the demo path) and the tests, which also run the hook script end to end.
 - **Plugin**: `.claude-plugin/marketplace.json` at the repo root makes the repo a marketplace; the plugin bundles the hosted MCP server (`.mcp.json`), the `audit-mcp-stack` skill (collects and redacts the stack, analyzes, writes the guard policy on approval), the `mcp-stack-reviewer` agent and the hooks. `examples/guard-demo` provides offline fetch/github/slack stand-ins and a committed policy that a test keeps equal to the analyzer's output.
 
