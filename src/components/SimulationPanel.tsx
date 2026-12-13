@@ -4,6 +4,7 @@ import { FlaskConical, ShieldCheck, Skull } from "lucide-react";
 import { useState } from "react";
 import { Pill, SectionTitle, Spinner } from "@/components/ui";
 import type { SimulateResponse, SimulationReceipt } from "@/components/types";
+import verifiedRun from "@/data/verified-live-run.json";
 
 type Outcome = SimulationReceipt["before"];
 
@@ -153,6 +154,38 @@ function AlertFatigueMeter({ naive, gates }: { naive: number; gates: number }) {
 }
 
 type HumanDecision = "deny" | "override" | null;
+
+const VERIFIED_AT = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "UTC",
+});
+
+/** A recorded sandcovery_live run, labeled as such; the button below always starts a fresh sandbox. */
+function LastVerifiedRun() {
+  if (verifiedRun.executionMode !== "sandcovery_live" || !verifiedRun.teardownConfirmed) return null;
+  return (
+    <p
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-safe/25 bg-safe/[0.05] px-3 py-2 text-[12.5px] text-ink-muted"
+      title={`Receipt ${verifiedRun.receiptId}, ${verifiedRun.targetPathTitle}, Engineering Copilot preset`}
+    >
+      <span className="font-medium text-emerald-200">Last verified live run</span>
+      <span className="tabular-nums">{VERIFIED_AT.format(new Date(verifiedRun.simulatedAt))} UTC</span>
+      <span translate="no" className="max-w-full truncate font-mono text-[11px] text-ink">
+        {verifiedRun.sandboxId}
+      </span>
+      <span className="tabular-nums">
+        <span className="text-rose-300">{verifiedRun.beforeBytesExfiltrated} B</span> →{" "}
+        <span className="text-emerald-300">{verifiedRun.afterBytesExfiltrated} B</span>
+      </span>
+      <span translate="no" className="font-mono text-[11px] text-emerald-400">
+        teardownConfirmed: true ✓
+      </span>
+    </p>
+  );
+}
 
 const TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
   hour: "2-digit",
@@ -327,6 +360,8 @@ export function SimulationPanel({
         </ol>
       )}
 
+      {!receipt && !loading && <LastVerifiedRun />}
+
       {receipt && (
         <div className={`flex flex-col gap-3 transition-opacity ${loading ? "opacity-50" : ""}`}>
           {receipt.targetPathTitle && (
@@ -337,6 +372,7 @@ export function SimulationPanel({
               </span>
             </p>
           )}
+          {!live && <LastVerifiedRun />}
           <div className="grid gap-3 md:grid-cols-2">
             <Terminal title="BEFORE POLICY" outcome={receipt.before} canary={receipt.canaryToken} variant="before" />
             <Terminal title="AFTER MIN-CUT GATE" outcome={receipt.after} canary={receipt.canaryToken} variant="after" />

@@ -32,7 +32,17 @@ interface AnalyzeOptions {
   stackId: string;
   compare: boolean;
   notice?: string | null;
+  /** Silent refresh of a cached first screen: no busy state, keeps the user's view and selection. */
+  background?: boolean;
 }
+
+/** A live result of the default preset served from the server cache, with the time it was computed. */
+export interface InitialAnalysis {
+  data: AnalyzeResponse;
+  cachedAt: string;
+}
+
+const UTC_TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 
 function slugStackId(raw: string): string {
   const slug = raw
@@ -266,9 +276,11 @@ function CommandCenterSkeleton() {
 export function Workbench({
   presets,
   initialCapabilities,
+  initialAnalysis = null,
 }: {
   presets: PresetStack[];
   initialCapabilities: AdapterCapabilityStatus;
+  initialAnalysis?: InitialAnalysis | null;
 }) {
   const firstPreset = presets[0];
   const [editorText, setEditorText] = useState(() => (firstPreset ? prettyConfig(firstPreset.config) : ""));
@@ -276,12 +288,14 @@ export function Workbench({
   const [stackId, setStackId] = useState(firstPreset?.id ?? "custom-stack");
   const [enrich, setEnrich] = useState(true);
 
-  const [data, setData] = useState<AnalyzeResponse | null>(null);
+  const [data, setData] = useState<AnalyzeResponse | null>(initialAnalysis?.data ?? null);
+  const [cachedAt, setCachedAt] = useState<string | null>(initialAnalysis?.cachedAt ?? null);
+  const [refreshing, setRefreshing] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [previous, setPrevious] = useState<PreviousRun | null>(null);
-  const [capabilities, setCapabilities] = useState(initialCapabilities);
+  const [capabilities, setCapabilities] = useState(initialAnalysis?.data.capabilities ?? initialCapabilities);
 
   const [mode, setMode] = useState<GraphMode>("before");
   const [selectedServerId, setSelectedServerId] = useState<string | null>(null);
@@ -312,9 +326,14 @@ export function Workbench({
       analyzeAbort.current = controller;
       const before = dataRef.current;
 
-      setAnalyzing(true);
-      setAnalyzeError(null);
-      setNotice(null);
+      const background = opts.background === true;
+      if (background) {
+        setRefreshing(true);
+      } else {
+        setAnalyzing(true);
+        setAnalyzeError(null);
+        setNotice(null);
+      }
       try {
         const res = await fetch("/api/analyze", {
           method: "POST",
@@ -329,7 +348,7 @@ export function Workbench({
           signal: controller.signal,
         });
         if (!res.ok) {
-          setAnalyzeError(await readApiError(res, `Analysis failed (HTTP ${res.status}).`));
+          if (!background) setAnalyzeError(await readApiError(res, `Analysis failed (HTTP ${res.status}).`));
           return;
         }
         const body = (await res.json()) as AnalyzeResponse;
@@ -346,16 +365,20 @@ export function Workbench({
         );
         setData(body);
         setCapabilities(body.capabilities);
-        setSelectedServerId(null);
-        setMode("before");
+        setCachedAt(null);
+        if (!background) {
+          setSelectedServerId(null);
+          setMode("before");
+        }
         if (opts.notice) setNotice(opts.notice);
       } catch (err) {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || background) return;
         setAnalyzeError(err instanceof Error ? `Network error: ${err.message}` : "Network error.");
       } finally {
+        if (background) setRefreshing(false);
         if (analyzeAbort.current === controller) {
           analyzeAbort.current = null;
-          setAnalyzing(false);
+          if (!background) setAnalyzing(false);
         }
       }
     },
@@ -368,8 +391,13 @@ export function Workbench({
   useEffect(() => {
     if (autoRan.current || !firstPreset) return;
     autoRan.current = true;
-    void runAnalyze(prettyConfig(firstPreset.config), true, { stackId: firstPreset.id, compare: false });
-  }, [firstPreset, runAnalyze]);
+    // With a cached live result on screen, refresh it quietly instead of showing a loading state.
+    void runAnalyze(prettyConfig(firstPreset.config), true, {
+      stackId: firstPreset.id,
+      compare: false,
+      background: initialAnalysis !== null,
+    });
+  }, [firstPreset, runAnalyze, initialAnalysis]);
 
   useEffect(
     () => () => {
@@ -627,7 +655,16 @@ export function Workbench({
                   id="graph-title"
                   title="Compositional Attack Graph"
                   aside={
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {cachedAt && (
+                        <span
+                          className="inline-flex items-center gap-1.5 text-[12px] text-ink-faint"
+                          title="Live result computed on the server for the first screen; a fresh analysis replaces it."
+                        >
+                          {refreshing && <Spinner className="size-3 text-probe" />}
+                          Live result from {UTC_TIME.format(new Date(cachedAt))} UTC{refreshing ? ", refreshing…" : ""}
+                        </span>
+                      )}
                       {analyzing && <Spinner className="text-amber-300" />}
                       <Pill>
                         <span translate="no">{data.analysis.stackId}</span>
