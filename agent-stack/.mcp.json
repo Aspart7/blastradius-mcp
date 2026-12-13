@@ -17,6 +17,14 @@
       "args": ["-y", "@modelcontextprotocol/server-filesystem", "/workspace/notes", "--read-only"],
       "tools": ["read_file", "list_directory"],
       "readOnly": true
+    },
+    "slack": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-slack"],
+      "env": {
+        "SLACK_BOT_TOKEN": "<set in your environment>",
+        "SLACK_TEAM_ID": "<set in your environment>"
+      }
     }
   }
 }
