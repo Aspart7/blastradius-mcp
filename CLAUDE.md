@@ -12,7 +12,7 @@ Read `docs/ARCHITECTURE.md` before making structural changes.
 Single-server MCP preflight/consent tools miss the real-world failure mode: **individually benign MCP servers become catastrophic when combined in one agent stack** (the **Lethal Trifecta**: `Untrusted Input -> Private Data -> External Exfiltration Sink`).
 
 BlastRadius solves this end-to-end:
-1. **Ingest** any `mcp.json` / `claude_desktop_config.json`, a Wellknown handle lookup, or one of 3 built-in 1-click presets.
+1. **Ingest** any `mcp.json` / `claude_desktop_config.json`, a Wellknown handle lookup, or one of 4 built-in 1-click presets (one built from live Wellknown servers).
 2. **Enrich** servers via **Wellknown API** (`declared`, `derived`, `observed` facts + liveness + verification).
 3. **Analyze** cross-server compositional attack paths (`Untrusted Input -> Private Data -> Exfiltration Sink`) and compute the **Min-Cut** set of minimal human-approval checkpoints (preventing alert fatigue while cutting 100% of lethal paths).
 4. **Recommend** safer, lower-blast-radius replacement servers via Wellknown `POST /api/v1/resolve`.
@@ -49,7 +49,7 @@ src/
 │       └── mcp/route.ts            # [M3] Hosted remote MCP server (Streamable HTTP)
 ├── lib/
 │   ├── config/env.ts               # Safe typed env reader (zero secret leakage)
-│   ├── presets/stacks.ts           # 3 built-in realistic 1-click MCP stack presets
+│   ├── presets/stacks.ts           # 4 built-in 1-click MCP stack presets (incl. live Wellknown servers)
 │   ├── engine/
 │   │   ├── types.ts                # Core domain types & Zod schemas
 │   │   ├── parser.ts               # mcp.json / claude_desktop_config.json parser

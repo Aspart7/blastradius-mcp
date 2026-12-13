@@ -116,6 +116,36 @@ export const PRESET_STACKS: PresetStack[] = [
       },
     },
   },
+  {
+    // Three real, live remote MCP servers from the Wellknown registry (checked Dec 13, 2026). The config is
+    // what a user would paste: endpoint URLs only, no declared tools or readOnly flags. With enrichment on,
+    // each server is matched to its registry record by endpoint identity and classified from the tools and
+    // OAuth scopes Wellknown observed live: You.com ingests web content, the Pipeworx Notion pack reads
+    // workspace pages and databases, Ray sends email, Slack, Discord and webhook notifications.
+    id: "wellknown-live-cloud",
+    name: "Live Cloud Stack (Wellknown)",
+    badge: "LIVE WK · Registry-Verified Trifecta",
+    description:
+      "Three live remote MCP servers from the Wellknown registry: You.com web access, a Notion workspace pack and Ray notifications. Roles come from tools Wellknown observed live.",
+    expectedOutcome:
+      "With live Wellknown enrichment: every server matched by endpoint, 2 cross-server Lethal Trifecta paths (web page → Notion data → notification), cut 100% by one gate on the Ray sink.",
+    config: {
+      mcpServers: {
+        "you-com-web-access-ai": {
+          type: "http",
+          url: "https://api.you.com/mcp",
+        },
+        "pipeworx-mcp-notion-connect": {
+          type: "http",
+          url: "https://gateway.pipeworx.io/notion_connect/mcp",
+        },
+        "ray-notifications": {
+          type: "http",
+          url: "https://ray-api.gege.mn/mcp",
+        },
+      },
+    },
+  },
 ];
 
 export function getPresetById(id: string): PresetStack | undefined {

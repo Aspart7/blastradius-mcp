@@ -47,8 +47,10 @@ describe("BlastRadius Core Engine", () => {
       expect(analysis.minCut.checkpoints).toHaveLength(0);
     });
 
-    it("exposes 3 built-in presets", () => {
-      expect(PRESET_STACKS).toHaveLength(3);
+    it("exposes 4 built-in presets, the Engineering Copilot stack first", () => {
+      expect(PRESET_STACKS).toHaveLength(4);
+      expect(PRESET_STACKS[0]!.id).toBe("dev-copilot-trifecta");
+      expect(PRESET_STACKS[3]!.id).toBe("wellknown-live-cloud");
     });
   });
 

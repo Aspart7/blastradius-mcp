@@ -287,7 +287,7 @@ src/
     ├── adapters/                # wellknown (TTL cache, identity matching), sandcovery (loopback harness), gemini
     ├── security/rateLimit.ts    # live sandbox run limiter
     ├── mcp/server.ts            # 4 MCP tools, 1 prompt, 1 resource
-    └── presets/stacks.ts        # 3 realistic 1-click stacks
+    └── presets/stacks.ts        # 4 1-click stacks (one of live Wellknown servers)
 plugins/blastradius/             # Claude Code plugin: audit skill, stack-reviewer agent, flow-guard hooks, hosted MCP
 .claude-plugin/marketplace.json  # makes this repo a plugin marketplace
 examples/                        # sample MCP configs (CI dogfood) and the offline flow-guard demo

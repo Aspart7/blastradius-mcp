@@ -41,7 +41,7 @@ Meanwhile, naive "prompt the human on every tool call" policies destroy usabilit
                  v                                                           v
   +------------------------------+                           +-------------------------------+
   |  Next.js 15 Web Workbench    |                           |  Hosted Remote MCP Server     |
-  |  - 3 One-Click Stack Presets |                           |  POST/GET /api/mcp            |
+  |  - 4 One-Click Stack Presets |                           |  POST/GET /api/mcp            |
   |  - mcp.json / Claude Config  |                           |  (Streamable HTTP via SDK)    |
   |  - Attack Graph + Min-Cut UI |                           |  - analyze_mcp_stack          |
   |  - Before/After Sandbox Diff |                           |  - compute_min_cut_policy     |

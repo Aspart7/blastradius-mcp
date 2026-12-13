@@ -1,0 +1,326 @@
+{
+  "you-com-web-access-ai": {
+    "handle": "you-com-web-access-ai",
+    "name": "You.com Web Access & AI",
+    "status": "live",
+    "claimVerified": false,
+    "primaryEndpointUrl": "https://api.you.com/mcp",
+    "capabilities": [
+      "data.web-search",
+      "code.documentation"
+    ],
+    "observedTools": [
+      "searchDocs",
+      "keywordSearch",
+      "askDocs",
+      "fetchPage"
+    ],
+    "declaredTools": [],
+    "observedSurface": {
+      "toolCount": 4,
+      "tools": [
+        {
+          "name": "searchDocs",
+          "readOnlyHint": true
+        },
+        {
+          "name": "keywordSearch",
+          "readOnlyHint": true
+        },
+        {
+          "name": "askDocs",
+          "readOnlyHint": true
+        },
+        {
+          "name": "fetchPage",
+          "readOnlyHint": true
+        }
+      ],
+      "hiddenText": {
+        "level": "none",
+        "total": 0,
+        "kinds": []
+      },
+      "serverVersion": "1.0.0",
+      "lastSeenAt": "2026-12-12T20:27:26.824Z"
+    },
+    "oauthScopes": [
+      "Tools",
+      "offline_access"
+    ],
+    "observationBasis": "mixed",
+    "observationNote": "partially observed",
+    "dataSource": "wellknown_live",
+    "matchedBy": "endpoint_identity"
+  },
+  "pipeworx-mcp-notion-connect": {
+    "handle": "pipeworx-mcp-notion-connect",
+    "name": "Notion_connect",
+    "status": "live",
+    "claimVerified": false,
+    "primaryEndpointUrl": "https://gateway.pipeworx.io/notion_connect/mcp",
+    "capabilities": [
+      "data.database",
+      "productivity.notes",
+      "content.writing"
+    ],
+    "observedTools": [
+      "ask_pipeworx",
+      "ask_pipeworx_grounded",
+      "discover_tools",
+      "company_facts",
+      "company_register_search",
+      "notion_search",
+      "notion_get_page",
+      "notion_get_database",
+      "notion_query_database",
+      "notion_list_pages"
+    ],
+    "declaredTools": [],
+    "observedSurface": {
+      "toolCount": 10,
+      "tools": [
+        {
+          "name": "ask_pipeworx",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        {
+          "name": "ask_pipeworx_grounded",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        {
+          "name": "discover_tools",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        },
+        {
+          "name": "company_facts",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        {
+          "name": "company_register_search",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        {
+          "name": "notion_search",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        {
+          "name": "notion_get_page",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        {
+          "name": "notion_get_database",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        {
+          "name": "notion_query_database",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        {
+          "name": "notion_list_pages",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": true
+        }
+      ],
+      "hiddenText": {
+        "level": "none",
+        "total": 0,
+        "kinds": []
+      },
+      "serverVersion": "0.1.0",
+      "lastSeenAt": "2026-12-11T23:31:46.545Z"
+    },
+    "oauthScopes": [
+      "pipeworx:read"
+    ],
+    "observationBasis": "service",
+    "observationNote": "tool surface observed",
+    "dataSource": "wellknown_live",
+    "matchedBy": "endpoint_identity"
+  },
+  "ray-notifications": {
+    "handle": "ray-notifications",
+    "name": "Ray notifications",
+    "status": "live",
+    "claimVerified": true,
+    "primaryEndpointUrl": "https://ray-api.gege.mn/mcp",
+    "capabilities": [
+      "dev.docs-lookup",
+      "productivity.email",
+      "communication.chat",
+      "communication.sms-voice",
+      "communication.notifications",
+      "ai.prompting",
+      "code.documentation",
+      "dev.terminal"
+    ],
+    "observedTools": [
+      "whoami",
+      "get_usage",
+      "list_channels",
+      "send_notification",
+      "get_send_status",
+      "list_templates",
+      "get_template",
+      "create_template",
+      "update_template_draft",
+      "publish_template",
+      "archive_template",
+      "unarchive_template",
+      "test_send_template",
+      "list_feed_notifications",
+      "get_click_stats",
+      "list_webhooks",
+      "get_webhook",
+      "create_webhook",
+      "update_webhook",
+      "delete_webhook",
+      "read_docs"
+    ],
+    "declaredTools": [],
+    "observedSurface": {
+      "toolCount": 21,
+      "tools": [
+        {
+          "name": "whoami",
+          "readOnlyHint": true,
+          "destructiveHint": false
+        },
+        {
+          "name": "get_usage",
+          "readOnlyHint": true,
+          "destructiveHint": false
+        },
+        {
+          "name": "list_channels",
+          "readOnlyHint": true,
+          "destructiveHint": false
+        },
+        {
+          "name": "send_notification",
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        {
+          "name": "get_send_status",
+          "readOnlyHint": true,
+          "destructiveHint": false
+        },
+        {
+          "name": "list_templates",
+          "readOnlyHint": true,
+          "destructiveHint": false
+        },
+        {
+          "name": "get_template",
+          "readOnlyHint": true,
+          "destructiveHint": false
+        },
+        {
+          "name": "create_template",
+          "readOnlyHint": false,
+          "destructiveHint": false
+        },
+        {
+          "name": "update_template_draft",
+          "readOnlyHint": false,
+          "destructiveHint": false
+        },
+        {
+          "name": "publish_template",
+          "readOnlyHint": false,
+          "destructiveHint": false
+        },
+        {
+          "name": "archive_template",
+          "readOnlyHint": false,
+          "destructiveHint": true
+        },
+        {
+          "name": "unarchive_template",
+          "readOnlyHint": false,
+          "destructiveHint": false
+        },
+        {
+          "name": "test_send_template",
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "openWorldHint": true
+        },
+        {
+          "name": "list_feed_notifications",
+          "readOnlyHint": true,
+          "destructiveHint": false
+        },
+        {
+          "name": "get_click_stats",
+          "readOnlyHint": true,
+          "destructiveHint": false
+        },
+        {
+          "name": "list_webhooks",
+          "readOnlyHint": true,
+          "destructiveHint": false
+        },
+        {
+          "name": "get_webhook",
+          "readOnlyHint": true,
+          "destructiveHint": false
+        },
+        {
+          "name": "create_webhook",
+          "readOnlyHint": false,
+          "destructiveHint": false
+        },
+        {
+          "name": "update_webhook",
+          "readOnlyHint": false,
+          "destructiveHint": false
+        },
+        {
+          "name": "delete_webhook",
+          "readOnlyHint": false,
+          "destructiveHint": true
+        },
+        {
+          "name": "read_docs",
+          "readOnlyHint": true,
+          "destructiveHint": false,
+          "openWorldHint": false
+        }
+      ],
+      "hiddenText": {
+        "level": "none",
+        "total": 0,
+        "kinds": []
+      },
+      "serverVersion": "0.1.0",
+      "lastSeenAt": "2026-12-13T03:27:11.787Z"
+    },
+    "oauthScopes": [],
+    "observationBasis": "service",
+    "observationNote": "tool surface observed",
+    "dataSource": "wellknown_live",
+    "matchedBy": "endpoint_identity"
+  }
+}

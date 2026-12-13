@@ -9,9 +9,16 @@ import type { PresetStack } from "@/lib/engine/types";
 
 const MAX_CONFIG_BYTES = 65_536;
 
-function presetTone(badge: string): "leak" | "safe" {
-  return /^SAFE/i.test(badge) ? "safe" : "leak";
+function presetTone(badge: string): "leak" | "safe" | "live" {
+  if (/^SAFE/i.test(badge)) return "safe";
+  return /^LIVE/i.test(badge) ? "live" : "leak";
 }
+
+const PRESET_TONE_CLASS = {
+  safe: { active: "border-safe/60 bg-safe/5", badge: "text-emerald-400" },
+  live: { active: "border-sky-400/60 bg-sky-400/5", badge: "text-sky-400" },
+  leak: { active: "border-leak/60 bg-leak/5", badge: "text-rose-400" },
+} as const;
 
 function WellknownSearch({
   onAdd,
@@ -165,7 +172,7 @@ export function ControlPanel(props: ControlPanelProps) {
     <aside className="flex min-w-0 flex-col gap-4">
       <section className="panel flex flex-col gap-3 p-4">
         <SectionTitle index="01" title="1-Click Stack Presets" />
-        <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-1">
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-1">
           {presets.map((preset) => {
             const active = preset.id === activePresetId;
             const tone = presetTone(preset.badge);
@@ -176,15 +183,11 @@ export function ControlPanel(props: ControlPanelProps) {
                 onClick={() => onSelectPreset(preset)}
                 disabled={analyzing}
                 aria-pressed={active}
-                className={`group flex flex-col gap-1 rounded-lg border p-3 text-left transition disabled:cursor-wait ${
-                  active
-                    ? tone === "safe"
-                      ? "border-safe/60 bg-safe/5"
-                      : "border-leak/60 bg-leak/5"
-                    : "border-line bg-canvas/50 hover:border-line-strong"
+                className={`group flex min-w-0 flex-col gap-1 rounded-lg border p-3 text-left transition disabled:cursor-wait ${
+                  active ? PRESET_TONE_CLASS[tone].active : "border-line bg-canvas/50 hover:border-line-strong"
                 }`}
               >
-                <span className={`font-mono text-[10px] font-semibold tracking-wide ${tone === "safe" ? "text-emerald-400" : "text-rose-400"}`}>
+                <span className={`font-mono text-[10px] font-semibold tracking-wide ${PRESET_TONE_CLASS[tone].badge}`}>
                   {preset.badge}
                 </span>
                 <span className="text-[13px] font-semibold text-ink">{preset.name}</span>
