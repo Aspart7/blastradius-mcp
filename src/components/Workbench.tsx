@@ -216,7 +216,7 @@ function TelemetryBar({ data, previous }: { data: AnalyzeResponse; previous: Pre
           ) : (
             <>
               vs {minCut.naivePromptCount} naive prompts ·{" "}
-              <span className="text-amber-300">{minCut.frictionReductionPct}% less alert fatigue</span>
+              <span className="text-amber-300">{minCut.frictionReductionPct}% fewer prompts</span>
             </>
           )
         }

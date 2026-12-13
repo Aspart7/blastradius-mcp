@@ -66,6 +66,7 @@
   .t-safe { border-top: 3px solid var(--safe); background: linear-gradient(180deg, rgba(16,185,129,0.08), transparent 140px), rgba(13,17,23,0.85); }
   .big { font-family: var(--display); font-stretch: 85%; font-size: 92px; font-weight: 700; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
   .big small { font-size: 34px; color: var(--faint); font-weight: 500; }
+  .big small.unit { margin-left: 0.14em; }
   .big .sep { color: var(--faint); font-weight: 400; padding: 0 0.18em; }
   .label { font-family: var(--mono); font-size: 20px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); margin-top: 18px; }
   .chip {
@@ -302,7 +303,7 @@
         <tr><td class="nowrap"><b>Research</b> · fetch → slack post</td><td>1</td><td><b style="color:var(--safe)">0</b></td></tr>
       </table>
       <div class="kpi">
-        <div class="big"><span class="gate">3</span><span class="sep">→</span><span class="safe">1</span><small> prompt</small></div>
+        <div class="big"><span class="gate">3</span><span class="sep">→</span><span class="safe">1</span><small class="unit">prompt</small></div>
         <div class="what"><b class="safe">−67% noise</b> across the three sessions<br/><b>100% of attacks caught</b> — the injected one</div>
       </div>
       <p class="lead" style="font-size:25px; margin-top:28px">A Claude Code hook keeps a taint log per session. It asks only when a call can send data out <b class="ink">and</b> the session already holds untrusted input and private data, in any order. It fails closed, and it tells the model when untrusted content arrives.</p>
@@ -328,7 +329,7 @@ exactly this outbound call.
   <div class="proof">
     <div class="card t-leak" style="border-color:#f43f5e66; border-top-color:var(--leak)">
       <h3 class="leak">Before policy</h3>
-      <div class="big leak">1<small> request</small><span class="sep">·</span>37<small> bytes</small></div>
+      <div class="big leak">1<small class="unit">request</small><span class="sep">·</span>37<small class="unit">bytes</small></div>
       <p style="margin-top:22px">Injected instruction → agent reads the planted canary → HTTP POST to a collector bound to 127.0.0.1 inside the sandbox.</p>
     </div>
     <div class="gatecol">
@@ -339,7 +340,7 @@ exactly this outbound call.
     </div>
     <div class="card t-safe" style="border-color:#10b98166; border-top-color:var(--safe)">
       <h3 class="safe">After Min-Cut gate</h3>
-      <div class="big safe">0<small> requests</small><span class="sep">·</span>0<small> bytes</small></div>
+      <div class="big safe">0<small class="unit">requests</small><span class="sep">·</span>0<small class="unit">bytes</small></div>
       <p style="margin-top:22px">The agent may read — the exported rule pauses the outbound <span class="mono">slack_post_message</span> for a human (deny on timeout). The collector receives nothing.</p>
     </div>
   </div>

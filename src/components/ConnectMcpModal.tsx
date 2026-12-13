@@ -171,7 +171,7 @@ export function ConnectMcpModal({ open, onClose }: { open: boolean; onClose: () 
 
         {snippet.command && (
           <div className="mt-2 flex items-center justify-between gap-2 rounded-[10px] border border-line bg-[#05070c] px-3 py-2">
-            <code translate="no" className="min-w-0 truncate font-mono text-[12px] text-ink">
+            <code translate="no" className="scroll-thin min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[12px] text-ink">
               {snippet.command}
             </code>
             <CopyButton text={snippet.command} />

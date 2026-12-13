@@ -565,15 +565,16 @@ export function AttackGraph({
               model.nodes
                 .filter((node) => model.gateNodeKeys.has(node.key))
                 .map((node) => {
-                  const x = node.cx - NODE_W / 2 - SHIELD_GAP;
-                  const top = node.cy - NODE_H / 2 - 8;
-                  const h = NODE_H + 16;
+                  const gap = node.role === "untrusted_input" ? 14 : SHIELD_GAP;
+                  const x = node.cx - NODE_W / 2 - gap;
+                  const top = node.cy - NODE_H / 2 + 2;
+                  const h = NODE_H - 4;
                   return (
                     <g key={`shield-${node.key}`} pointerEvents="none" opacity={dim(lit?.nodes.has(node.key) ?? false)} className="graph-fade">
                       <rect x={x - 9} y={top} width={18} height={h} rx={9} fill={EMERALD} opacity="0.35" filter="url(#soft-glow)" className="shield-breathe" />
                       <rect x={x - 2.5} y={top} width={5} height={h} rx={2.5} fill="url(#shield-core)" />
-                      <line x1={x} x2={x} y1={top + 10} y2={top + h - 10} stroke="#ffffff" strokeOpacity="0.7" strokeWidth="0.8" />
-                      <text x={x} y={top - 5} textAnchor="middle" fill={EMERALD} fontSize="9.5" fontWeight="600" className="font-mono">
+                      <line x1={x} x2={x} y1={top + 8} y2={top + h - 8} stroke="#ffffff" strokeOpacity="0.7" strokeWidth="0.8" />
+                      <text x={x} y={top - 5} textAnchor="middle" fill={EMERALD} fontSize="9" fontWeight="600" className="font-mono">
                         0 B
                       </text>
                     </g>
@@ -714,7 +715,7 @@ export function AttackGraph({
                 )
               </>
             )}
-            <span className="text-ink-faint"> · Click to inspect evidence</span>
+            <span className="text-ink-faint">{!hover && selectedServerId ? " · Click again or press Esc to close" : " · Click to inspect evidence"}</span>
           </p>
         ) : (
           <>
