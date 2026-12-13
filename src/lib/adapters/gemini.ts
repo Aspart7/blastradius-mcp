@@ -15,6 +15,18 @@ export interface NarrativeSummary {
   fallbackReason?: string;
   /** True when this live Gemini answer was generated earlier for the identical prompt and served from cache. */
   cached?: boolean;
+  /** The Gemini model that wrote the live summary (a fallback model when the primary was busy). */
+  model?: string;
+}
+
+/** Tried in order after the configured model when it is rate-limited or unavailable. */
+export const GEMINI_FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"] as const;
+
+/** Statuses that say "this model, right now" rather than "this request": worth another model. */
+const RETRYABLE_STATUS = new Set([404, 429, 500, 503]);
+
+export function geminiModelChain(primary: string): string[] {
+  return [...new Set([primary, ...GEMINI_FALLBACK_MODELS])];
 }
 
 /**
@@ -28,7 +40,7 @@ export function clearNarrativeCache(): void {
   narrativeCache.clear();
 }
 
-/** Narratives are short; thinking-capable models get room for reasoning tokens plus the answer. */
+/** Total time for the whole model chain; narratives are short, so one fast answer fits easily. */
 const GEMINI_TIMEOUT_MS = 20_000;
 const GEMINI_MAX_OUTPUT_TOKENS = 1024;
 
@@ -87,8 +99,9 @@ function buildDeterministicNarrative(analysis: BlastRadiusAnalysis): NarrativeSu
 
 /**
  * Generates an executive summary and reviewer checklist.
- * Uses Gemini 2.5 Flash only when GEMINI_API_KEY is configured; otherwise returns
- * a deterministic template with honest mode provenance.
+ * Uses the configured GEMINI_MODEL (then the fallback chain on 429/503/500/404, within one 20 s
+ * budget) only when GEMINI_API_KEY is set; otherwise returns a deterministic template with honest
+ * mode provenance.
  */
 export async function generateRiskNarrative(
   analysis: BlastRadiusAnalysis
@@ -111,44 +124,53 @@ export async function generateRiskNarrative(
   ].join("\n");
 
   const cacheKey = createHash("sha256").update(`${geminiModel}\n${prompt}`).digest("hex");
-  const cachedText = narrativeCache.get(cacheKey);
-  if (cachedText) {
-    return { ...template, mode: "gemini_live", executiveSummary: cachedText, cached: true };
+  const cached = narrativeCache.get(cacheKey);
+  if (cached) {
+    const { model, text } = JSON.parse(cached) as { model: string; text: string };
+    return { ...template, mode: "gemini_live", executiveSummary: text, model, cached: true };
   }
 
-  try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": geminiApiKey,
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: buildGenerationConfig(geminiModel),
-      }),
-      signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
-    });
+  const deadline = Date.now() + GEMINI_TIMEOUT_MS;
+  let lastReason = "timeout";
+  for (const model of geminiModelChain(geminiModel)) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return fallbackWith("timeout");
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": geminiApiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: buildGenerationConfig(model),
+        }),
+        signal: AbortSignal.timeout(remaining),
+      });
 
-    if (!res.ok) return fallbackWith(`http_${res.status}`);
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
-    };
-    const text = (data.candidates?.[0]?.content?.parts ?? [])
-      .filter((part) => !part.thought && typeof part.text === "string")
-      .map((part) => part.text)
-      .join("")
-      .trim();
-    if (!text) return fallbackWith("empty_response");
+      if (!res.ok) {
+        lastReason = `http_${res.status}`;
+        if (RETRYABLE_STATUS.has(res.status)) continue;
+        return fallbackWith(lastReason);
+      }
+      const data = (await res.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
+      };
+      const text = (data.candidates?.[0]?.content?.parts ?? [])
+        .filter((part) => !part.thought && typeof part.text === "string")
+        .map((part) => part.text)
+        .join("")
+        .trim();
+      if (!text) return fallbackWith("empty_response");
 
-    narrativeCache.set(cacheKey, text);
-    return {
-      ...template,
-      mode: "gemini_live",
-      executiveSummary: text,
-    };
-  } catch (error) {
-    return fallbackWith(classifyFetchError(error));
+      narrativeCache.set(cacheKey, JSON.stringify({ model, text }));
+      return { ...template, mode: "gemini_live", executiveSummary: text, model };
+    } catch (error) {
+      // A timeout spent the shared budget and a network failure would fail for every model alike.
+      return fallbackWith(classifyFetchError(error));
+    }
   }
+  return fallbackWith(lastReason);
 }

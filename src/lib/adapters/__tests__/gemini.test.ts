@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildGenerationConfig, clearNarrativeCache, generateRiskNarrative } from "@/lib/adapters/gemini";
+import {
+  buildGenerationConfig,
+  clearNarrativeCache,
+  geminiModelChain,
+  generateRiskNarrative,
+} from "@/lib/adapters/gemini";
 import { analyzeMcpStack } from "@/lib/engine/graph";
 import { getPresetById } from "@/lib/presets/stacks";
 
@@ -12,24 +17,64 @@ describe("Gemini Risk Narrative Adapter", () => {
 
   it("serves a repeat of the same analysis from cache and never caches failures", async () => {
     vi.stubEnv("GEMINI_API_KEY", "AIzaSy_DUMMY_CACHE");
+    vi.stubEnv("GEMINI_MODEL", "gemini-2.5-flash");
     const analysis = analyzeMcpStack(getPresetById("exec-inbox-leak")!.config);
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(new Response("rate limited", { status: 429 }))
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Inbox chains are cut." }] } }] }), {
-          status: 200,
-        })
-      );
+    const chain = geminiModelChain("gemini-2.5-flash").length;
+    let quotaExhausted = true;
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+      quotaExhausted
+        ? new Response("rate limited", { status: 429 })
+        : new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Inbox chains are cut." }] } }] }), {
+            status: 200,
+          })
+    );
 
     expect((await generateRiskNarrative(analysis)).fallbackReason).toBe("http_429");
+    expect(fetchSpy).toHaveBeenCalledTimes(chain);
+    quotaExhausted = false;
     const live = await generateRiskNarrative(analysis);
     expect(live).toMatchObject({ mode: "gemini_live", executiveSummary: "Inbox chains are cut." });
     expect(live.cached).toBeUndefined();
 
     const repeat = await generateRiskNarrative(analysis);
     expect(repeat).toMatchObject({ mode: "gemini_live", executiveSummary: "Inbox chains are cut.", cached: true });
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(fetchSpy).toHaveBeenCalledTimes(chain + 1);
+  });
+
+  it("falls through to the next model on 429/503/500 and reports which one answered", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "AIzaSy_DUMMY_CHAIN");
+    vi.stubEnv("GEMINI_MODEL", "gemini-2.5-flash");
+    expect(geminiModelChain("gemini-2.5-flash")).toEqual([
+      "gemini-2.5-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+      "gemini-2.5-flash-lite",
+    ]);
+    // The configured model is never tried twice when it is also in the fallback list.
+    expect(geminiModelChain("gemini-3.8-flash")).toEqual(["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]);
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("quota", { status: 429 }))
+      .mockResolvedValueOnce(new Response("overloaded", { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Gate slack." }] } }] }), { status: 200 })
+      );
+    const narrative = await generateRiskNarrative(analyzeMcpStack(getPresetById("dev-copilot-trifecta")!.config));
+    expect(narrative).toMatchObject({ mode: "gemini_live", executiveSummary: "Gate slack.", model: "gemini-3.8-flash" });
+    expect(fetchSpy.mock.calls.map(([url]) => String(url).match(/models\/([^:]+)/)?.[1])).toEqual([
+      "gemini-2.5-flash",
+      "gemini-3.5-flash-lite",
+      "gemini-3.8-flash",
+    ]);
+  });
+
+  it("does not retry other models on a request error such as 400", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "AIzaSy_DUMMY_400");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("bad", { status: 400 }));
+    const narrative = await generateRiskNarrative(analyzeMcpStack(getPresetById("dev-copilot-trifecta")!.config));
+    expect(narrative.fallbackReason).toBe("http_400");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
   it("returns deterministic template narrative when GEMINI_API_KEY is unset", async () => {
@@ -94,9 +139,8 @@ describe("Gemini Risk Narrative Adapter", () => {
 
   it("falls back cleanly to deterministic_template on upstream HTTP 429", async () => {
     vi.stubEnv("GEMINI_API_KEY", "AIzaSy_DUMMY_RATE_LIMIT");
-    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
-      new Response("rate limited", { status: 429 })
-    );
+    // Every model in the chain is rate-limited.
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("rate limited", { status: 429 }));
 
     const preset = getPresetById("exec-inbox-leak")!;
     const analysis = analyzeMcpStack(preset.config, { stackId: preset.id });
