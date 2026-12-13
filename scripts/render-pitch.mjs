@@ -53,6 +53,9 @@ execFileSync(browser, [
 execFileSync(browser, [
   ...common,
   "--window-size=1920,1080",
+  // cover.html loads the Bahnschrift variable font from disk for its width axis.
+  "--allow-file-access-from-files",
+  "--virtual-time-budget=3000",
   `--screenshot=${resolve(pitch, "BlastRadius-cover-16x9.png")}`,
   pathToFileURL(resolve(pitch, "cover.html")).href,
 ]);
