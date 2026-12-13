@@ -1,0 +1,9 @@
+{
+  "name": "blastradius",
+  "version": "0.2.0",
+  "description": "Compositional MCP security for Claude Code: audit your MCP stack for cross-server Lethal Trifecta paths (untrusted input -> private data -> exfiltration sink), then enforce the Min-Cut with a flow-aware guard that asks a human only when a tool call would complete the trifecta in the current session.",
+  "author": { "name": "Aspart7" },
+  "homepage": "https://blastradius-beta.vercel.app",
+  "repository": "https://github.com/Aspart7/blastradius-mcp",
+  "keywords": ["mcp", "security", "prompt-injection", "lethal-trifecta", "human-in-the-loop", "hooks"]
+}

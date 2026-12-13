@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "blastradius": {
+      "type": "http",
+      "url": "https://blastradius-beta.vercel.app/api/mcp"
+    }
+  }
+}

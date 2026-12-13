@@ -1,0 +1,12 @@
+{
+  "name": "blastradius",
+  "description": "BlastRadius for Claude Code: find cross-server Lethal Trifecta paths in your MCP stack and gate them at runtime.",
+  "owner": { "name": "Aspart7" },
+  "plugins": [
+    {
+      "name": "blastradius",
+      "source": "./plugins/blastradius",
+      "description": "Audit your MCP stack with the hosted BlastRadius MCP server, then enforce the Min-Cut with a flow-aware guard that asks only when a call would complete a Lethal Trifecta."
+    }
+  ]
+}
