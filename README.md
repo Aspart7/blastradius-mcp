@@ -39,11 +39,19 @@ Untrusted Input  ──▶  Private Data  ──▶  External Exfiltration Sink
 
 One injected sentence in a fetched page or GitHub issue can make the agent read `.env` and post it to Slack. Approving *every* tool call doesn't fix it either: people click "Allow" on autopilot after the tenth prompt.
 
+### This already happened
+
+- **GitHub MCP, May 2025.** [Invariant Labs](https://invariantlabs.ai/blog/mcp-github-vulnerability) showed a malicious issue in a public repository steering an agent with the official GitHub MCP server into reading the user's private repositories and publishing what it found in a pull request on the public repo.
+- **Supabase MCP, July 2025.** [General Analysis](https://www.generalanalysis.com/blog/supabase-mcp-blog) planted instructions in a support ticket; when a developer asked Cursor to review open tickets, the agent, running as `service_role`, read the `integration_tokens` table and wrote it back into the ticket thread the attacker could read (demo data).
+- **The name.** Simon Willison called this combination [the lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) (private data, untrusted content, external communication) and pointed out that MCP invites users to mix tools from different sources.
+
+In both incidents every tool did what it was built to do. The leak came from the combination, which is what BlastRadius analyzes.
+
 ## What BlastRadius does
 
 1. **Ingest** any `mcp.json` / `.mcp.json` / `claude_desktop_config.json` (or a Wellknown handle, or a 1-click preset). Env values are stripped on parse; only key names are kept.
 2. **Enrich** each server from the **Wellknown** registry — but only when the registry record is provably the *same* server (same npm package or same endpoint). What Wellknown *observed* on the live server is evidence of its own: the real `tools/list` with `readOnlyHint` / `destructiveHint` annotations, the OAuth scopes the endpoint advertises (`slack:write` → sink), and Wellknown's hidden-text scan of tool metadata (tool poisoning → untrusted input).
-3. **Analyze** every cross-server Lethal Trifecta path and compute the **exact Min-Cut**: the smallest set of human checkpoints that severs 100% of paths.
+3. **Analyze** every cross-server Lethal Trifecta path and compute the **exact Min-Cut**: the smallest set of human checkpoints that severs 100% of paths, with a **certificate of optimality**. If *k* lethal chains share no server, every gate set needs at least *k* gates; when that number equals the cut, the cut is provably minimal and anyone can check it by eye (on *Engineering Copilot*: `fetch → filesystem → slack` and `github` alone, so 2 gates is the minimum). When no such packing reaches the cut, the certificate says the exact hitting-set search proves it instead.
 4. **Enforce** the cut at runtime with the **flow guard**, a Claude Code hook that asks a human only when a call would complete a Lethal Trifecta *in the current session*, and says which earlier calls brought the untrusted input and the private data in. Or export it as static Claude Code `permissions.ask` rules, a Human Oversight Policy, a SHA-256 Trust Receipt, or a GitHub Action that fails risky PRs.
 5. **Recommend** live replacements via Wellknown `POST /api/v1/resolve`, but only after proving them: each suggestion is swapped in, classified from its own Wellknown record and the whole stack is re-analyzed. Only replacements that strictly lower the risk are offered, with the measured change (e.g. `paths 12 → 8 · risk 89 → 83`); when none does, the Workbench says so and keeps the gate.
 6. **Prove it** with a Before-vs-After canary exfiltration in an ephemeral **Sandcovery** sandbox: a real HTTP POST leaks the canary before the policy, zero requests reach the collector after, and the sandbox is torn down with proof.
@@ -64,7 +72,7 @@ Live smoke test against `https://blastradius-beta.vercel.app` (Dec 13, 2026, v0.
 | `POST /api/simulate` | `sandcovery_live`, before **1 HTTP request / 37 B** to the loopback collector, after **0 / 0 B**, `teardownConfirmed: true`, runtime `python3`, exit 0 |
 | `GET /api/mcp` | 4 tools, prompt `audit_mcp_stack`, resource `blastradius://registry-insights` |
 
-`npm run check`: 143 tests pass (locally 142 plus 1 skipped when `python3` is missing; CI runs all 143).
+`npm run check`: 147 tests pass (locally 146 plus 1 skipped when `python3` is missing; CI runs all 147).
 
 ## Use it from your agent (remote MCP)
 
@@ -155,6 +163,8 @@ Each lethal path is assigned to a gated server and the role it plays on that pat
 ## CI gate
 
 The **CI Gate** tab generates `.github/workflows/blastradius-mcp-gate.yml`. It redacts `env` and `headers` values with `jq` before upload, scores the PR's MCP config via `/api/analyze`, writes a job summary, and fails at or above your score threshold. This repo dogfoods it in [`ci.yml`](./.github/workflows/ci.yml): [`examples/safe-research.mcp.json`](./examples/safe-research.mcp.json) must stay `SAFE`, and [`examples/dev-copilot.mcp.json`](./examples/dev-copilot.mcp.json) must be caught with 100% Min-Cut coverage.
+
+It also gates this repo's own agent stack, [`agent-stack/.mcp.json`](./agent-stack/.mcp.json), against the base branch. **Live example:** [pull request #1](https://github.com/Aspart7/blastradius-mcp/pull/1) adds the official Slack MCP server so a research agent can post summaries. Each server is harmless alone; the check fails and comments `main` 17/100 SAFE, 0 chains → **68/100 HIGH, 3 chains** (`web-docs-reader → local-notes → slack`, ...), with `slack` as the exact Min-Cut gate. The PR stays open, unmerged, as a demo.
 
 ## Registry scan
 
