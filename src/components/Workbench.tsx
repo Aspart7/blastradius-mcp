@@ -678,6 +678,7 @@ export function Workbench({
                   }
                 />
                 <AttackGraph
+                  key={data.analysis.stackId}
                   analysis={data.analysis}
                   mode={mode}
                   onModeChange={setMode}

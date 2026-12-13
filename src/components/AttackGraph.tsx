@@ -113,9 +113,12 @@ function buildModel(analysis: BlastRadiusAnalysis): GraphModel {
     keysByPath.set(path.id, {
       nodes: [...seq],
       edges: [e1, e2],
-      chain: [path.sourceServerId, path.privateServerId, path.sinkServerId]
-        .map((id) => nameById.get(id) ?? id)
-        .join(" → "),
+      chain:
+        path.kind === "single_server_trifecta"
+          ? `${nameById.get(path.sourceServerId) ?? path.sourceServerId} alone (single-server trifecta)`
+          : [path.sourceServerId, path.privateServerId, path.sinkServerId]
+              .map((id) => nameById.get(id) ?? id)
+              .join(" → "),
     });
 
     // The shield goes exactly where the exported policy enforces the cut for this path.
