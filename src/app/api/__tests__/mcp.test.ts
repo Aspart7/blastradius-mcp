@@ -269,7 +269,18 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
         settings: { permissions: { ask: string[] } };
         coverage: { lethalPaths: number; pathsCovered: number };
       };
+      claudeCodeRuntimeGuard: {
+        path: string;
+        policy: { schema: string; servers: Record<string, unknown> };
+        replay: { totals: { staticPrompts: number; flowPrompts: number; attacksCaught: number } };
+        install: { plugin: string };
+      };
     };
+    expect(data.claudeCodeRuntimeGuard.path).toBe(".claude/blastradius-guard.json");
+    expect(data.claudeCodeRuntimeGuard.policy.schema).toBe("blastradius.runtime-guard/v1");
+    expect(Object.keys(data.claudeCodeRuntimeGuard.policy.servers)).toContain("slack");
+    expect(data.claudeCodeRuntimeGuard.replay.totals).toMatchObject({ attacksCaught: 1, flowPrompts: 1, staticPrompts: 3 });
+    expect(data.claudeCodeRuntimeGuard.install.plugin).toContain("/plugin install blastradius");
     expect(data.claudeCodePermissions.path).toBe(".claude/settings.json");
     expect(data.claudeCodePermissions.settings.permissions.ask).toContain("mcp__slack__slack_post_message");
     expect(data.claudeCodePermissions.coverage.pathsCovered).toBe(data.totalAttackPaths);
@@ -279,6 +290,22 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
     expect(data.trustReceipt.algorithm).toBe("sha256");
     expect(data.trustReceipt.receiptHash).toMatch(/^[a-f0-9]{64}$/);
     expect(data.trustReceipt.pathsBlocked).toBe(data.totalAttackPaths);
+  });
+
+  it("serves an audit prompt and the registry scan as an MCP resource", async () => {
+    client = await connectClient();
+    const prompts = await client.listPrompts();
+    expect(prompts.prompts.map((p) => p.name)).toEqual(["audit_mcp_stack"]);
+    const prompt = await client.getPrompt({ name: "audit_mcp_stack", arguments: {} });
+    const text = (prompt.messages[0]!.content as { text: string }).text;
+    expect(text).toContain("compute_min_cut_policy");
+    expect(text).toContain(PRESET_STACKS[0]!.id);
+
+    const resources = await client.listResources();
+    expect(resources.resources.map((r) => r.uri)).toEqual(["blastradius://registry-insights"]);
+    const read = await client.readResource({ uri: "blastradius://registry-insights" });
+    const insights = JSON.parse((read.contents[0] as { text: string }).text) as { schemaVersion: string };
+    expect(insights.schemaVersion).toBe("blastradius.registry-insights/v2");
   });
 
   it("simulate_blast_radius returns an honest deterministic_fallback receipt without a Sandcovery key", async () => {

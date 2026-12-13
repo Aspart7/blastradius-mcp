@@ -9,12 +9,25 @@ import { MAX_CONFIG_BYTES, parseMcpStackConfig, StackParseError } from "@/lib/en
 import { buildClaudeCodePermissions } from "@/lib/engine/claudeCode";
 import { buildHumanOversightPolicy } from "@/lib/engine/policy";
 import { buildTrustReceipt } from "@/lib/engine/receipt";
-import type { RawStackInput, WellknownCandidateMatch, WellknownEnrichment } from "@/lib/engine/types";
+import {
+  buildRuntimeGuardPolicy,
+  GUARD_PLUGIN_MARKETPLACE,
+  replayGuardScenarios,
+  RUNTIME_GUARD_POLICY_PATH,
+  runtimeGuardHooksSettings,
+} from "@/lib/engine/runtimeGuard";
+import type {
+  BlastRadiusAnalysis,
+  RawStackInput,
+  WellknownCandidateMatch,
+  WellknownEnrichment,
+} from "@/lib/engine/types";
+import registryInsights from "@/data/registry-insights.json";
 import { getPresetById, PRESET_STACKS } from "@/lib/presets/stacks";
 import { tryConsumeLiveSandboxRun } from "@/lib/security/rateLimit";
 
 export const MCP_SERVER_NAME = "blastradius";
-export const MCP_SERVER_VERSION = "0.1.0";
+export const MCP_SERVER_VERSION = "0.2.0";
 
 export const MCP_TOOL_NAMES = [
   "analyze_mcp_stack",
@@ -28,7 +41,9 @@ const MCP_INSTRUCTIONS =
   "Exfiltration Sink) across a multi-server MCP stack and computes the minimum set of human-approval " +
   "checkpoints (Min-Cut) that severs all of them. Pass an mcp.json / claude_desktop_config.json as " +
   "`rawConfig` (JSON string or object) or a built-in `presetId`. Every result carries an explicit " +
-  "provenance mode (wellknown_live / local_catalog_fallback, sandcovery_live / deterministic_fallback).";
+  "provenance mode (wellknown_live / local_catalog_fallback, sandcovery_live / deterministic_fallback). " +
+  "The `audit_mcp_stack` prompt walks through a full audit; the `blastradius://registry-insights` resource " +
+  "holds the registry-wide scan of live MCP servers.";
 
 const presetIds = PRESET_STACKS.map((preset) => preset.id);
 
@@ -174,7 +189,7 @@ export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions 
     {
       title: "Compute Min-Cut Human Oversight Policy",
       description:
-        "Compute the exact minimum set of human-approval checkpoints that severs 100% of Lethal Trifecta paths, and return an exportable consent policy, a SHA-256 Trust Receipt, and ready-to-merge Claude Code `.claude/settings.json` permissions.ask rules that enforce the gates. Deterministic; makes no network calls.",
+        "Compute the exact minimum set of human-approval checkpoints that severs 100% of Lethal Trifecta paths, and return an exportable consent policy, a SHA-256 Trust Receipt, and two Claude Code enforcements: static `.claude/settings.json` permissions.ask rules, and a flow-aware runtime guard policy (`.claude/blastradius-guard.json`) for the BlastRadius plugin hook, which asks only when a call would complete a Lethal Trifecta in the current session. Deterministic; makes no network calls.",
       inputSchema: stackInputShape,
       annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
     },
@@ -193,6 +208,7 @@ export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions 
           policy,
           trustReceipt,
           claudeCodePermissions: buildClaudeCodePermissions(analysis),
+          claudeCodeRuntimeGuard: buildRuntimeGuardExport(analysis),
         };
       })
   );
@@ -268,7 +284,82 @@ export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions 
       })
   );
 
+  server.registerPrompt(
+    "audit_mcp_stack",
+    {
+      title: "Audit my MCP stack",
+      description:
+        "Walk through a BlastRadius audit of an MCP config: attack paths, Min-Cut gates, and how to enforce them.",
+      argsSchema: {
+        config: z
+          .string()
+          .max(MAX_CONFIG_BYTES)
+          .optional()
+          .describe("mcp.json / claude_desktop_config.json content. Redact env and header values first."),
+      },
+    },
+    ({ config }) => ({
+      messages: [
+        {
+          role: "user",
+          content: {
+            type: "text",
+            text: [
+              "Audit this MCP stack with the BlastRadius tools.",
+              "1. Call analyze_mcp_stack and explain the top Lethal Trifecta path in plain words.",
+              "2. Call compute_min_cut_policy and list the human-approval checkpoints and the prompt reduction.",
+              "3. Recommend the flow-aware runtime guard (claudeCodeRuntimeGuard) for Claude Code, or the static permissions.ask rules.",
+              "4. For the riskiest gated server, call find_safer_mcp_alternatives.",
+              "Quote every provenance field (dataSource, executionMode) exactly as returned.",
+              config
+                ? `\nStack (rawConfig):\n${config}`
+                : `\nNo config was given: use presetId "${PRESET_STACKS[0]!.id}" as a demo stack.`,
+            ].join("\n"),
+          },
+        },
+      ],
+    })
+  );
+
+  server.registerResource(
+    "registry_insights",
+    REGISTRY_INSIGHTS_URI,
+    {
+      title: "Registry reality check: Lethal Trifecta across live MCP servers",
+      description:
+        "BlastRadius scan of a seeded random sample of live remote MCP servers from the Wellknown registry: single-server trifectas, lethal pairs and 4-server stacks, with evidence, observed and conservative views.",
+      mimeType: "application/json",
+    },
+    async (uri) => ({
+      contents: [{ uri: uri.href, mimeType: "application/json", text: JSON.stringify(registryInsights, null, 2) }],
+    })
+  );
+
   return server;
+}
+
+export const REGISTRY_INSIGHTS_URI = "blastradius://registry-insights";
+
+function buildRuntimeGuardExport(analysis: BlastRadiusAnalysis): Record<string, unknown> {
+  return {
+    path: RUNTIME_GUARD_POLICY_PATH,
+    policy: buildRuntimeGuardPolicy(analysis),
+    replay: replayGuardScenarios(analysis),
+    install: {
+      plugin: `/plugin install blastradius --marketplace ${GUARD_PLUGIN_MARKETPLACE}`,
+      thenWritePolicyTo: RUNTIME_GUARD_POLICY_PATH,
+      manualHooks: runtimeGuardHooksSettings(),
+      manualHookScripts: [
+        "plugins/blastradius/hooks/blastradius-guard.mjs",
+        "plugins/blastradius/hooks/guard-core.mjs",
+      ].map((file) => `https://raw.githubusercontent.com/${GUARD_PLUGIN_MARKETPLACE}/main/${file}`),
+    },
+    notes: [
+      "The flow guard asks only when a call can send data out and this session has already taken in untrusted input and read private data, in any order.",
+      "It fails closed: a broken policy asks instead of allowing. Without a policy file it stays silent.",
+      "Claude Code's WebFetch and WebSearch count as untrusted input; MCP servers missing from this analysis are treated as untrusted input plus outbound sink.",
+    ],
+  };
 }
 
 /**
