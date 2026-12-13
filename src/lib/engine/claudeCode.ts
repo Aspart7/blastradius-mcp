@@ -105,6 +105,21 @@ export function enforcedGateForPath(
   return choice ? { serverId: choice.serverId, role: choice.role } : null;
 }
 
+/**
+ * The path the demos replay (canary simulation, flow-guard replay): the most compositional one,
+ * i.e. most distinct servers, then highest severity, then enumeration order.
+ */
+export function selectSimulationPath(analysis: BlastRadiusAnalysis): AttackPath | undefined {
+  const distinctServers = (p: AttackPath) => new Set([p.sourceServerId, p.privateServerId, p.sinkServerId]).size;
+  const ranked = [...analysis.attackPaths].sort(
+    (a, b) =>
+      distinctServers(b) - distinctServers(a) ||
+      b.severityScore - a.severityScore ||
+      analysis.attackPaths.indexOf(a) - analysis.attackPaths.indexOf(b)
+  );
+  return ranked[0];
+}
+
 export function buildClaudeCodePermissions(analysis: BlastRadiusAnalysis): ClaudeCodePermissionsExport {
   const serversById = new Map(analysis.servers.map((s) => [s.id, s]));
 

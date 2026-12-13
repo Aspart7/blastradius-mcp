@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { getEnv } from "@/lib/config/env";
-import { enforcedGateForPath } from "@/lib/engine/claudeCode";
-import type { AttackPath, BlastRadiusAnalysis } from "@/lib/engine/types";
+import { enforcedGateForPath, selectSimulationPath } from "@/lib/engine/claudeCode";
+import type { BlastRadiusAnalysis } from "@/lib/engine/types";
 import type { LiveRunDecision, LiveRunRefusalReason } from "@/lib/security/rateLimit";
 
 export interface CanaryRunOutcome {
@@ -578,16 +578,7 @@ async function runInSandcoverySandbox(
  * spans three distinct servers wins; single-server or two-server chains are used only when no such
  * path exists.
  */
-export function selectSimulationPath(analysis: BlastRadiusAnalysis): AttackPath | undefined {
-  const distinctServers = (p: AttackPath) => new Set([p.sourceServerId, p.privateServerId, p.sinkServerId]).size;
-  const ranked = [...analysis.attackPaths].sort(
-    (a, b) =>
-      distinctServers(b) - distinctServers(a) ||
-      b.severityScore - a.severityScore ||
-      analysis.attackPaths.indexOf(a) - analysis.attackPaths.indexOf(b)
-  );
-  return ranked[0];
-}
+export { selectSimulationPath };
 
 /**
  * Runs a Before-vs-After canary exfiltration simulation for the most compositional Lethal Trifecta path.

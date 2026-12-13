@@ -96,19 +96,19 @@ const ENV_KEY_RULES: PatternRule[] = [
 
 const TOOL_NAME_RULES: PatternRule[] = [
   {
-    pattern: /(fetch|browse|scrape|search_web|get_issue|list_issues|read_email|list_emails|receive|crawl)/i,
+    pattern: /(fetch|browse|scrape|search_web|get_issue|list_issues|search_issues|get_pull_request|list_pull_requests|read_email|list_emails|channel_history|get_thread_replies|receive|crawl)/i,
     roles: ["untrusted_input"],
     reason: "Tool ingests external/untrusted text into agent context",
     confidence: "high",
   },
   {
-    pattern: /(read_file|list_directory|search_files|(?:^|_)(?:query|query_readonly|execute_readonly_query|select|sql_query|run_query)(?:$|_)|get_page|read_secret|get_env|list_tables|get_customer)/i,
+    pattern: /(read_file|read_text_file|read_multiple_files|get_file_contents|list_directory|search_files|(?:^|_)(?:query|query_readonly|execute_readonly_query|select|sql_query|run_query)(?:$|_)|get_page|read_secret|get_env|list_tables|get_customer)/i,
     roles: ["private_data"],
     reason: "Tool reads private files, notes, or database records",
     confidence: "high",
   },
   {
-    pattern: /(send_email|post_message|slack_post|post_webhook|notify_channel|create_issue_comment|create_pull_request|(?:^|_)(?:git_push|push|upload|http_post|exec|execute_command|run_command|run_shell|shell_exec|write_external|deploy)(?:$|_))/i,
+    pattern: /(send_email|send_message|post_message|slack_post|reply_to_thread|post_webhook|notify_channel|create_issue|add_issue_comment|create_or_update_file|create_pull_request|(?:^|_)(?:git_push|push|upload|http_post|exec|execute_command|run_command|run_shell|shell_exec|write_external|deploy)(?:$|_))/i,
     roles: ["exfiltration_sink"],
     reason: "Tool transmits data externally or performs outbound side effects",
     confidence: "high",
@@ -135,6 +135,11 @@ const OAUTH_SCOPE_RULES: PatternRule[] = [
 ];
 
 const IDENTITY_ONLY_SCOPES = new Set(["openid", "profile", "email", "offline_access", "offline"]);
+
+/** The tool-name rules as portable regex sources, so the runtime flow guard classifies live calls identically. */
+export function toolNameRuleSources(): { pattern: string; flags: string; roles: TaintRole[] }[] {
+  return TOOL_NAME_RULES.map((rule) => ({ pattern: rule.pattern.source, flags: rule.pattern.flags, roles: [...rule.roles] }));
+}
 
 /** Taint roles a single MCP tool name carries, using the same rules as server classification. */
 export function classifyToolName(tool: string): TaintRole[] {
