@@ -386,7 +386,9 @@ export function AttackGraph({
             className="block h-auto w-full min-w-[680px] select-none"
             role="img"
             aria-label={`Compositional attack graph: ${analysis.totalAttackPaths} Lethal Trifecta paths, ${
-              isAfter ? `after the Min-Cut policy, ${model.gateNodeKeys.size} human gates` : "before any policy"
+              isAfter
+                ? `after the Min-Cut policy, ${model.gateNodeKeys.size} human gate${model.gateNodeKeys.size === 1 ? "" : "s"}`
+                : "before any policy"
             }`}
             onMouseLeave={() => setHover(null)}
           >
