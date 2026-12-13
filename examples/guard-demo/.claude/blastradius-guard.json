@@ -1,0 +1,96 @@
+{
+  "schema": "blastradius.runtime-guard/v1",
+  "stackId": "guard-demo",
+  "mode": "ask",
+  "servers": {
+    "fetch": {
+      "roles": [
+        "untrusted_input"
+      ],
+      "tools": {
+        "fetch": [
+          "untrusted_input"
+        ]
+      }
+    },
+    "github": {
+      "roles": [
+        "untrusted_input",
+        "private_data",
+        "exfiltration_sink"
+      ],
+      "tools": {
+        "get_issue": [
+          "untrusted_input"
+        ],
+        "get_file_contents": [
+          "private_data"
+        ],
+        "create_issue": [
+          "exfiltration_sink"
+        ]
+      }
+    },
+    "slack": {
+      "roles": [
+        "untrusted_input",
+        "exfiltration_sink"
+      ],
+      "tools": {
+        "slack_list_channels": [],
+        "slack_post_message": [
+          "exfiltration_sink"
+        ]
+      }
+    }
+  },
+  "nativeTools": {
+    "WebFetch": [
+      "untrusted_input"
+    ],
+    "WebSearch": [
+      "untrusted_input"
+    ]
+  },
+  "unknownServerRoles": [
+    "untrusted_input",
+    "exfiltration_sink"
+  ],
+  "ignoreServers": [
+    "^blastradius$",
+    "^plugin_blastradius_"
+  ],
+  "toolNameRules": [
+    {
+      "pattern": "(fetch|browse|scrape|search_web|get_issue|list_issues|search_issues|get_pull_request|list_pull_requests|read_email|list_emails|channel_history|get_thread_replies|receive|crawl)",
+      "flags": "i",
+      "roles": [
+        "untrusted_input"
+      ]
+    },
+    {
+      "pattern": "(read_file|read_text_file|read_multiple_files|get_file_contents|list_directory|search_files|(?:^|_)(?:query|query_readonly|execute_readonly_query|select|sql_query|run_query)(?:$|_)|get_page|read_secret|get_env|list_tables|get_customer)",
+      "flags": "i",
+      "roles": [
+        "private_data"
+      ]
+    },
+    {
+      "pattern": "(send_email|send_message|post_message|slack_post|reply_to_thread|post_webhook|notify_channel|create_issue|add_issue_comment|create_or_update_file|create_pull_request|(?:^|_)(?:git_push|push|upload|http_post|exec|execute_command|run_command|run_shell|shell_exec|write_external|deploy)(?:$|_))",
+      "flags": "i",
+      "roles": [
+        "exfiltration_sink"
+      ]
+    }
+  ],
+  "source": {
+    "lethalPaths": 6,
+    "minCutCheckpoints": [
+      "github"
+    ],
+    "staticAskRules": [
+      "mcp__github__get_file_contents",
+      "mcp__github__create_issue"
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "enabledMcpjsonServers": ["fetch", "github", "slack"],
+  "permissions": {
+    "allow": ["mcp__fetch", "mcp__github", "mcp__slack"]
+  }
+}

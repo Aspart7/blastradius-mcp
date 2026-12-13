@@ -50,3 +50,6 @@ HACKATHON_BRIEF.md
 
 # registry scan raw snapshot (third-party metadata, re-fetchable)
 data/.cache/
+
+# flow guard demo output
+examples/guard-demo/outbox.log

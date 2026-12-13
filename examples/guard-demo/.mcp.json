@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "fetch": { "command": "node", "args": ["fake-mcp.mjs", "fetch"] },
+    "github": { "command": "node", "args": ["fake-mcp.mjs", "github"] },
+    "slack": { "command": "node", "args": ["fake-mcp.mjs", "slack"] }
+  }
+}
