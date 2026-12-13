@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import { BadgeCheck, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { ROLE_META } from "@/components/ui";
 import type { BlastRadiusAnalysis, ClassifiedServer, GraphMode, TaintRole } from "@/components/types";
@@ -258,6 +258,13 @@ export function AttackGraph({
 }: AttackGraphProps) {
   const model = useMemo(() => buildModel(analysis), [analysis]);
   const [hover, setHover] = useState<Focus>(null);
+  const [certOn, setCertOn] = useState(false);
+  const certificate = analysis.minCut.certificate;
+  const witnessIds = useMemo(
+    () => (certificate?.witnessPaths ?? []).map((w) => w.pathId).filter((id) => model.keysByPath.has(id)),
+    [certificate, model]
+  );
+  const showCert = certOn && witnessIds.length > 0;
 
   const isAfter = mode === "after";
   const activeChains = isAfter
@@ -270,6 +277,7 @@ export function AttackGraph({
     let pathIds: string[] = [];
     if (hover?.kind === "node") pathIds = model.pathsByNode.get(hover.key) ?? [];
     else if (hover?.kind === "edge") pathIds = model.edges.find((e) => e.key === hover.key)?.pathIds ?? [];
+    else if (showCert) pathIds = witnessIds;
     else if (selectedServerId) {
       pathIds = model.nodes
         .filter((n) => n.server.id === selectedServerId)
@@ -280,7 +288,7 @@ export function AttackGraph({
     const nodes = new Set<string>();
     const edges = new Set<string>();
     if (hover?.kind === "node") nodes.add(hover.key);
-    if (!hover && selectedServerId) {
+    if (!hover && !showCert && selectedServerId) {
       for (const n of model.nodes) if (n.server.id === selectedServerId) nodes.add(n.key);
     }
     for (const id of pathIds) {
@@ -290,10 +298,10 @@ export function AttackGraph({
       keys.edges.forEach((k) => edges.add(k));
     }
     return { nodes, edges, pathIds: [...new Set(pathIds)] };
-  }, [hover, selectedServerId, model]);
+  }, [hover, selectedServerId, model, showCert, witnessIds]);
 
   const focusLine = useMemo(() => {
-    if (!lit) return null;
+    if (!lit || (showCert && !hover)) return null;
     let subject = "";
     if (hover?.kind === "node") subject = model.nodes.find((n) => n.key === hover.key)?.server.name ?? "";
     else if (hover?.kind === "edge") {
@@ -302,7 +310,7 @@ export function AttackGraph({
     } else subject = analysis.servers.find((s) => s.id === selectedServerId)?.name ?? "";
     const example = lit.pathIds[0] ? model.keysByPath.get(lit.pathIds[0])?.chain : undefined;
     return { subject, count: lit.pathIds.length, example };
-  }, [lit, hover, model, analysis.servers, selectedServerId]);
+  }, [lit, hover, model, analysis.servers, selectedServerId, showCert]);
 
   const dim = (on: boolean) => (lit && !on ? 0.15 : 1);
   const midY = model.height / 2 + 10;
@@ -693,6 +701,54 @@ export function AttackGraph({
           </svg>
         )}
       </div>
+
+      {certificate && (
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <button
+            type="button"
+            aria-pressed={showCert}
+            disabled={witnessIds.length === 0}
+            onClick={() => setCertOn((on) => !on)}
+            title={certificate.explanation}
+            className={`inline-flex max-w-full items-center gap-2 self-start rounded-lg border px-2.5 py-1.5 text-left text-[12.5px] font-medium transition-colors disabled:cursor-default ${
+              certificate.proven
+                ? showCert
+                  ? "border-safe/70 bg-safe/15 text-emerald-100"
+                  : "border-safe/35 bg-safe/[0.07] text-emerald-200 hover:border-safe/60 hover:bg-safe/[0.12]"
+                : "border-gate/40 bg-gate/[0.07] text-amber-200"
+            }`}
+          >
+            <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
+            <span className="min-w-0 truncate">
+              {certificate.method === "disjoint_packing"
+                ? `Proven optimal · ${certificate.lowerBound} server-disjoint chain${certificate.lowerBound === 1 ? "" : "s"}`
+                : certificate.method === "exhaustive_search"
+                  ? "Proven optimal · exact search"
+                  : `Greedy cut · at least ${certificate.lowerBound} gate${certificate.lowerBound === 1 ? "" : "s"} needed`}
+            </span>
+            {witnessIds.length > 0 && (
+              <span className="hidden shrink-0 text-[11.5px] font-normal opacity-70 sm:inline">
+                {showCert ? "Hide witnesses" : "Show why"}
+              </span>
+            )}
+          </button>
+          {showCert && (
+            <div role="status" className="rounded-lg border border-safe/25 bg-safe/[0.05] px-3 py-2 text-[12.5px] leading-snug text-ink-muted">
+              <p className="text-ink">{certificate.explanation}</p>
+              <ul className="mt-1.5 flex flex-col gap-0.5">
+                {witnessIds.map((id, index) => (
+                  <li key={id} className="min-w-0 truncate">
+                    <span className="text-ink-faint">Chain {index + 1}: </span>
+                    <span translate="no" className="font-mono text-[11.5px] text-ink">
+                      {model.keysByPath.get(id)?.chain}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Focus & legend bar: a quiet legend at rest, a live trace on hover or selection. */}
       <div aria-live="polite" className="flex min-h-[22px] flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[12px] text-ink-muted">
