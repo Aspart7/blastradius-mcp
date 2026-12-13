@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { TtlCache } from "@/lib/cache/ttlCache";
 import { getEnv } from "@/lib/config/env";
 import type { BlastRadiusAnalysis } from "@/lib/engine/types";
 
@@ -11,6 +13,19 @@ export interface NarrativeSummary {
    * "timeout", "network_unreachable", or "empty_response". Absent in gemini_live mode.
    */
   fallbackReason?: string;
+  /** True when this live Gemini answer was generated earlier for the identical prompt and served from cache. */
+  cached?: boolean;
+}
+
+/**
+ * Live answers per (model, prompt): the prompt holds only server names, roles and counts, so an
+ * identical analysis (a judge re-clicking a preset) reuses the answer instead of spending quota.
+ * Failures are never cached.
+ */
+const narrativeCache = new TtlCache<string>(30 * 60_000, 100);
+
+export function clearNarrativeCache(): void {
+  narrativeCache.clear();
 }
 
 /** Narratives are short; thinking-capable models get room for reasoning tokens plus the answer. */
@@ -95,6 +110,12 @@ export async function generateRiskNarrative(
     `Friction reduction: ${analysis.minCut.frictionReductionPct}%`,
   ].join("\n");
 
+  const cacheKey = createHash("sha256").update(`${geminiModel}\n${prompt}`).digest("hex");
+  const cachedText = narrativeCache.get(cacheKey);
+  if (cachedText) {
+    return { ...template, mode: "gemini_live", executiveSummary: cachedText, cached: true };
+  }
+
   try {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`;
     const res = await fetch(endpoint, {
@@ -121,6 +142,7 @@ export async function generateRiskNarrative(
       .trim();
     if (!text) return fallbackWith("empty_response");
 
+    narrativeCache.set(cacheKey, text);
     return {
       ...template,
       mode: "gemini_live",

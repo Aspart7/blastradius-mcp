@@ -1,12 +1,35 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildGenerationConfig, generateRiskNarrative } from "@/lib/adapters/gemini";
+import { buildGenerationConfig, clearNarrativeCache, generateRiskNarrative } from "@/lib/adapters/gemini";
 import { analyzeMcpStack } from "@/lib/engine/graph";
 import { getPresetById } from "@/lib/presets/stacks";
 
 describe("Gemini Risk Narrative Adapter", () => {
   afterEach(() => {
+    clearNarrativeCache();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  it("serves a repeat of the same analysis from cache and never caches failures", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "AIzaSy_DUMMY_CACHE");
+    const analysis = analyzeMcpStack(getPresetById("exec-inbox-leak")!.config);
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response("rate limited", { status: 429 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "Inbox chains are cut." }] } }] }), {
+          status: 200,
+        })
+      );
+
+    expect((await generateRiskNarrative(analysis)).fallbackReason).toBe("http_429");
+    const live = await generateRiskNarrative(analysis);
+    expect(live).toMatchObject({ mode: "gemini_live", executiveSummary: "Inbox chains are cut." });
+    expect(live.cached).toBeUndefined();
+
+    const repeat = await generateRiskNarrative(analysis);
+    expect(repeat).toMatchObject({ mode: "gemini_live", executiveSummary: "Inbox chains are cut.", cached: true });
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
   it("returns deterministic template narrative when GEMINI_API_KEY is unset", async () => {
