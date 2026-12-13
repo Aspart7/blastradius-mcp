@@ -273,14 +273,20 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
         path: string;
         policy: { schema: string; servers: Record<string, unknown> };
         replay: { totals: { staticPrompts: number; flowPrompts: number; attacksCaught: number } };
-        install: { plugin: string };
+        install: { plugin: string; pluginInClaudeCode: string[] };
       };
     };
     expect(data.claudeCodeRuntimeGuard.path).toBe(".claude/blastradius-guard.json");
     expect(data.claudeCodeRuntimeGuard.policy.schema).toBe("blastradius.runtime-guard/v1");
     expect(Object.keys(data.claudeCodeRuntimeGuard.policy.servers)).toContain("slack");
     expect(data.claudeCodeRuntimeGuard.replay.totals).toMatchObject({ attacksCaught: 1, flowPrompts: 1, staticPrompts: 3 });
-    expect(data.claudeCodeRuntimeGuard.install.plugin).toContain("/plugin install blastradius");
+    expect(data.claudeCodeRuntimeGuard.install.plugin).toBe(
+      "claude plugin install blastradius --marketplace Aspart7/blastradius-mcp"
+    );
+    expect(data.claudeCodeRuntimeGuard.install.pluginInClaudeCode).toEqual([
+      "/plugin marketplace add Aspart7/blastradius-mcp",
+      "/plugin install blastradius@blastradius",
+    ]);
     expect(data.claudeCodePermissions.path).toBe(".claude/settings.json");
     expect(data.claudeCodePermissions.settings.permissions.ask).toContain("mcp__slack__slack_post_message");
     expect(data.claudeCodePermissions.coverage.pathsCovered).toBe(data.totalAttackPaths);

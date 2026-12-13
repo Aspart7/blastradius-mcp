@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
+import { RISKY_CAPABILITY } from "@/lib/adapters/saferAlternatives";
 import { simulateBlastRadiusCanary } from "@/lib/adapters/sandcovery";
 import { enrichServersWithWellknown, resolveSaferAlternatives } from "@/lib/adapters/wellknown";
 import { getPublicCapabilities } from "@/lib/config/env";
@@ -11,6 +12,8 @@ import { buildHumanOversightPolicy } from "@/lib/engine/policy";
 import { buildTrustReceipt } from "@/lib/engine/receipt";
 import {
   buildRuntimeGuardPolicy,
+  GUARD_PLUGIN_INSTALL_CLI,
+  GUARD_PLUGIN_INSTALL_SLASH,
   GUARD_PLUGIN_MARKETPLACE,
   replayGuardScenarios,
   RUNTIME_GUARD_POLICY_PATH,
@@ -273,12 +276,17 @@ export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions 
         const limit = args.limit ?? 3;
         const resolved = await resolveSaferAlternatives(need, Math.min(8, limit + 1));
         const self = args.serverName.toLowerCase();
+        // Never recommend the flagged server as its own replacement, nor one that can run code or
+        // orchestrate other tools: that widens the blast radius instead of shrinking it.
+        const notSelf = resolved.candidates.filter((c) => c.handle.toLowerCase() !== self);
+        const safer = notSelf.filter((c) => !c.capabilities.some((cap) => RISKY_CAPABILITY.test(cap)));
         return {
           forServerName: args.serverName,
           need: resolved.need,
           dataSource: resolved.dataSource,
-          // Never recommend the flagged server as its own replacement.
-          candidates: resolved.candidates.filter((c) => c.handle.toLowerCase() !== self).slice(0, limit),
+          candidates: safer.slice(0, limit),
+          excludedForCodeExecution: notSelf.length - safer.length,
+          note: "Registry suggestions, not yet checked against your stack: re-run analyze_mcp_stack with the swap to confirm it lowers the risk.",
           ...(resolved.error ? { error: resolved.error } : {}),
         };
       })
@@ -346,7 +354,8 @@ function buildRuntimeGuardExport(analysis: BlastRadiusAnalysis): Record<string, 
     policy: buildRuntimeGuardPolicy(analysis),
     replay: replayGuardScenarios(analysis),
     install: {
-      plugin: `/plugin install blastradius --marketplace ${GUARD_PLUGIN_MARKETPLACE}`,
+      plugin: GUARD_PLUGIN_INSTALL_CLI,
+      pluginInClaudeCode: GUARD_PLUGIN_INSTALL_SLASH,
       thenWritePolicyTo: RUNTIME_GUARD_POLICY_PATH,
       manualHooks: runtimeGuardHooksSettings(),
       manualHookScripts: [
@@ -357,7 +366,8 @@ function buildRuntimeGuardExport(analysis: BlastRadiusAnalysis): Record<string, 
     notes: [
       "The flow guard asks only when a call can send data out and this session has already taken in untrusted input and read private data, in any order.",
       "It fails closed: a broken policy asks instead of allowing. Without a policy file it stays silent.",
-      "Claude Code's WebFetch and WebSearch count as untrusted input; MCP servers missing from this analysis are treated as untrusted input plus outbound sink.",
+      "Claude Code's WebFetch and WebSearch count as untrusted input and its Read, Grep and Glob as private data; MCP servers missing from this analysis are treated as untrusted input plus outbound sink.",
+      "A tool the analysis cannot place carries every role of its server; only listing calls and tools annotated readOnlyHint carry none.",
     ],
   };
 }
@@ -378,6 +388,8 @@ export function buildMcpDiscoveryDocument(endpointUrl: string): Record<string, u
       responseFormat: "application/json",
     },
     tools: MCP_TOOL_NAMES,
+    prompts: ["audit_mcp_stack"],
+    resources: [REGISTRY_INSIGHTS_URI],
     presets: PRESET_STACKS.map((preset) => ({ id: preset.id, name: preset.name })),
     capabilities: getPublicCapabilities(),
     connectionSnippet: {

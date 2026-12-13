@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { generateRiskNarrative } from "@/lib/adapters/gemini";
-import {
-  enrichServersWithWellknown,
-  resolveSaferAlternatives,
-  type WellknownSearchCandidate,
-} from "@/lib/adapters/wellknown";
+import { verifySaferAlternatives, type VerifiedSaferCandidate } from "@/lib/adapters/saferAlternatives";
+import { enrichServersWithWellknown, resolveSaferAlternatives } from "@/lib/adapters/wellknown";
 import { getPublicCapabilities } from "@/lib/config/env";
 import { analyzeMcpStack } from "@/lib/engine/graph";
 import { parseMcpStackConfig, StackParseError } from "@/lib/engine/parser";
@@ -28,7 +25,10 @@ export interface SaferAlternativeGroup {
   forServerId: string;
   forServerName: string;
   dataSource: "wellknown_live" | "local_catalog_fallback";
-  candidates: WellknownSearchCandidate[];
+  /** Only candidates that re-analysis proved lower-risk for this stack, safest first. */
+  candidates: VerifiedSaferCandidate[];
+  /** How many registry suggestions were checked before filtering. */
+  checkedCount: number;
 }
 
 export async function POST(request: Request) {
@@ -93,11 +93,22 @@ export async function POST(request: Request) {
                 4
               );
               const own = boundHandles.get(target.id) ?? new Set<string>();
+              const suggested = resolved.candidates.filter((c) => !own.has(c.handle.toLowerCase())).slice(0, 3);
+              // Each suggestion is swapped in and the stack re-analyzed; only strictly safer ones stay.
+              const verified = await verifySaferAlternatives({
+                rawConfig,
+                base: analysis,
+                targetName: target.name,
+                candidates: suggested,
+                enrichments,
+                candidateMatches,
+              });
               return {
                 forServerId: target.id,
                 forServerName: target.name,
                 dataSource: resolved.dataSource,
-                candidates: resolved.candidates.filter((c) => !own.has(c.handle.toLowerCase())).slice(0, 3),
+                candidates: verified,
+                checkedCount: suggested.length,
               };
             })
           )

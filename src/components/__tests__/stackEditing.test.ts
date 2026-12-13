@@ -50,7 +50,7 @@ describe("Workbench mcp.json editing helpers", () => {
     expect(empty.ok && JSON.parse(empty.text)).toEqual({ mcpServers: { x: { wellknownHandle: "x" } } });
   });
 
-  it("swapServerWithAlternative replaces the target in place with a read-only Wellknown entry", () => {
+  it("swapServerWithAlternative replaces the target in place without claiming read-only", () => {
     const result = swapServerWithAlternative(baseConfig, "slack", {
       handle: "slack-readonly",
       primaryEndpointUrl: "https://safe.example.com/mcp",
@@ -63,8 +63,8 @@ describe("Workbench mcp.json editing helpers", () => {
       wellknownHandle: "slack-readonly",
       url: "https://safe.example.com/mcp",
       type: "http",
-      readOnly: true,
     });
+    expect(parsed.mcpServers["slack-readonly"]).not.toHaveProperty("readOnly");
   });
 
   it("swap avoids clobbering an existing key and reports missing targets / bad JSON", () => {

@@ -7,7 +7,8 @@ import { buildClaudeCodePermissions } from "@/lib/engine/claudeCode";
 import {
   buildRuntimeGuardPolicy,
   callLabel,
-  GUARD_PLUGIN_MARKETPLACE,
+  GUARD_PLUGIN_INSTALL_CLI,
+  GUARD_PLUGIN_INSTALL_SLASH,
   replayGuardScenarios,
   RUNTIME_GUARD_POLICY_PATH,
   type GuardReplay,
@@ -17,7 +18,6 @@ import type { AnalyzeResponse, WellknownSearchCandidate } from "@/components/typ
 
 type ExportTab = "guard" | "policy" | "claude" | "receipt" | "ci";
 
-const PLUGIN_INSTALL = `/plugin install blastradius --marketplace ${GUARD_PLUGIN_MARKETPLACE}`;
 
 function GuardReplayTable({ replay }: { replay: GuardReplay }) {
   const { totals } = replay;
@@ -29,7 +29,8 @@ function GuardReplayTable({ replay }: { replay: GuardReplay }) {
           attack caught {totals.attacksCaught}/{totals.attacks}
         </Pill>
       </div>
-      <table className="w-full border-collapse text-left font-mono text-[11.5px]">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[420px] border-collapse text-left font-mono text-[11.5px]">
         <thead>
           <tr className="text-ink-faint">
             <th className="py-1 pr-2 font-medium">session</th>
@@ -60,6 +61,7 @@ function GuardReplayTable({ replay }: { replay: GuardReplay }) {
           ))}
         </tbody>
       </table>
+      </div>
       <p className="text-[12px] leading-snug text-ink-muted">
         Static rules prompt <span className="text-ink">{totals.staticPrompts}×</span> across these sessions; the flow
         guard prompts <span className="text-amber-300">{totals.flowPrompts}×</span>, only where untrusted input and
@@ -113,17 +115,17 @@ export function RemediationPanel({
     }`;
 
   return (
-    <section className="panel flex flex-col gap-4 p-4">
+    <section className="panel flex min-w-0 flex-col gap-4 p-4">
       <SectionTitle index="C" title="Remediation & Export" />
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="eyebrow !text-ink-muted">Executive brief</p>
             {narrative ? (
               <Pill tone={narrative.mode === "gemini_live" ? "safe" : "neutral"}>
                 {narrative.mode === "gemini_live"
-                  ? "● gemini_live"
+                  ? `● gemini_live${narrative.model ? ` · ${narrative.model}` : ""}`
                   : `deterministic_template${narrative.fallbackReason ? ` · ${narrative.fallbackReason}` : ""}`}
               </Pill>
             ) : (
@@ -153,8 +155,8 @@ export function RemediationPanel({
           )}
         </div>
 
-        <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-3">
-          <p className="eyebrow !text-ink-muted">Wellknown safer alternatives</p>
+        <div className="flex min-w-0 flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-3">
+          <p className="eyebrow !text-ink-muted">Wellknown safer alternatives · verified by re-analysis</p>
           {saferAlternatives.length === 0 ? (
             <p className="text-[12.5px] text-ink-muted">
               No gated or sink servers to replace — this stack has no Min-Cut checkpoints.
@@ -174,22 +176,34 @@ export function RemediationPanel({
                   {group.candidates.length === 0 ? (
                     <p className="font-mono text-[11px] text-ink-faint">
                       {group.dataSource === "wellknown_live"
-                        ? "Wellknown returned no live candidates for this need."
+                        ? `No verified lower-risk replacement found in Wellknown for this server${
+                            group.checkedCount > 0
+                              ? ` (${group.checkedCount} suggestion${group.checkedCount === 1 ? "" : "s"} re-analyzed, none lowered the risk)`
+                              : ""
+                          }. Keep the gate.`
                         : "Wellknown unreachable — no candidates shown rather than invented ones."}
                     </p>
                   ) : (
                     group.candidates.map((candidate) => {
                       const key = `${group.forServerName}:${candidate.handle}`;
+                      const { impact } = candidate;
                       return (
-                        <div key={key} className="flex items-start justify-between gap-3 rounded-md border border-line bg-panel px-2.5 py-2">
+                        <div
+                          key={key}
+                          className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-line bg-panel px-2.5 py-2 sm:flex-nowrap"
+                        >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="truncate text-[12.5px] font-semibold text-ink">{candidate.name}</span>
                               <Pill tone={candidate.status === "live" ? "safe" : "neutral"}>{candidate.status}</Pill>
                               {candidate.claimVerified && <Pill tone="safe">verified</Pill>}
                             </div>
-                            <p className="mt-0.5 font-mono text-[10.5px] text-ink-faint">
+                            <p className="mt-0.5 break-all font-mono text-[10.5px] text-ink-faint">
                               @{candidate.handle} · score {candidate.score.toFixed(2)}
+                            </p>
+                            <p className="mt-0.5 font-mono text-[10.5px] text-emerald-400">
+                              paths {impact.attackPathsBefore} → {impact.attackPathsAfter} · risk {impact.scoreBefore} →{" "}
+                              {impact.scoreAfter}
                             </p>
                             {candidate.summary && (
                               <p className="mt-0.5 line-clamp-2 text-[11.5px] text-ink-muted">{candidate.summary}</p>
@@ -283,10 +297,13 @@ export function RemediationPanel({
                 No lethal path to replay: the guard would never prompt on this stack.
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-muted">
-              <span>1 · in Claude Code</span>
-              <code className="rounded border border-line bg-[#04060a] px-1.5 py-0.5 text-emerald-300">{PLUGIN_INSTALL}</code>
-              <CopyButton text={PLUGIN_INSTALL} />
+            <div className="flex min-w-0 flex-wrap items-center gap-2 font-mono text-[11px] text-ink-muted">
+              <span>1 · in terminal</span>
+              <code className="max-w-full overflow-x-auto break-all rounded border border-line bg-[#04060a] px-1.5 py-0.5 text-emerald-300">
+                {GUARD_PLUGIN_INSTALL_CLI}
+              </code>
+              <CopyButton text={GUARD_PLUGIN_INSTALL_CLI} />
+              <span className="text-ink-faint">or in Claude Code: {GUARD_PLUGIN_INSTALL_SLASH.join(", then ")}</span>
               <span>
                 2 · save below as <span className="text-emerald-400">{RUNTIME_GUARD_POLICY_PATH}</span> (or run{" "}
                 <span className="text-emerald-300">/blastradius:audit-mcp-stack</span>)

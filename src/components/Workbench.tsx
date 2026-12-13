@@ -392,7 +392,7 @@ export function Workbench({
       await runAnalyze(result.text, enrich, {
         stackId: nextId,
         compare: true,
-        notice: `Swapped "${forServerName}" → read-only "${result.key}" (@${candidate.handle}).`,
+        notice: `Swapped "${forServerName}" → "${result.key}" (@${candidate.handle}), re-analyzed from its Wellknown record.`,
       });
     } finally {
       setSwappingKey(null);
@@ -460,7 +460,7 @@ export function Workbench({
   const selectedServer = data?.analysis.servers.find((s) => s.id === selectedServerId) ?? null;
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col gap-4 px-4 py-4 lg:px-6">
+    <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col gap-4 overflow-x-clip px-4 py-4 lg:px-6">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
         <div className="flex items-center gap-3">
           <BrandMark />
@@ -503,7 +503,7 @@ export function Workbench({
         </div>
       </header>
 
-      <main className="grid flex-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
+      <main className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
         <ControlPanel
           presets={presets}
           activePresetId={activePresetId}

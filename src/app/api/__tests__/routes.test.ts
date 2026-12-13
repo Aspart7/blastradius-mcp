@@ -335,6 +335,13 @@ describe("M2 API Routes", () => {
         );
       }
       if (url.endsWith("/tools")) return new Response(JSON.stringify({ current: null }), { status: 200 });
+      // The alternative's own record: it only searches, so swapping it in removes the trifecta.
+      if (url.includes("/agents/readonly-digest")) {
+        return new Response(
+          JSON.stringify({ handle: "readonly-digest", observed: { status: "live", tools: ["search_issues"] } }),
+          { status: 200 }
+        );
+      }
       return new Response(
         JSON.stringify({
           handle: "chatty-relay",
@@ -362,5 +369,42 @@ describe("M2 API Routes", () => {
     const relayGroup = data.saferAlternatives.find((g) => g.forServerName === "relay");
     expect(data.analysis.minCut.checkpoints.some((cp) => cp.serverName === "relay")).toBe(true);
     expect(relayGroup?.candidates.map((c) => c.handle)).toEqual(["readonly-digest"]);
+  });
+
+  it("POST /api/analyze drops registry suggestions that do not lower the stack's risk", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes("/api/v1/resolve")) {
+        return new Response(
+          JSON.stringify({
+            candidates: [{ handle: "busy-bridge", name: "Busy Bridge", status: "live", protocols: ["mcp"], score: 0.9 }],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith("/tools")) return new Response(JSON.stringify({ current: null }), { status: 200 });
+      // Every record, the suggestion's included, reads, ingests and posts: swapping changes nothing.
+      return new Response(
+        JSON.stringify({ observed: { status: "live", tools: ["fetch_url", "read_file", "post_message"] } }),
+        { status: 200 }
+      );
+    });
+
+    const res = await analyzePost(
+      new Request("http://localhost/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          rawConfig: { mcpServers: { relay: { url: "https://relay.example.com/mcp", wellknownHandle: "chatty-relay" } } },
+          includeNarrative: false,
+        }),
+      })
+    );
+    const data = (await res.json()) as {
+      saferAlternatives: Array<{ forServerName: string; candidates: unknown[]; checkedCount: number }>;
+    };
+    const relayGroup = data.saferAlternatives.find((g) => g.forServerName === "relay");
+    expect(relayGroup).toMatchObject({ candidates: [], checkedCount: 1 });
   });
 });

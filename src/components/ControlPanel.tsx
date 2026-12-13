@@ -162,7 +162,7 @@ export function ControlPanel(props: ControlPanelProps) {
   const overLimit = bytes > MAX_CONFIG_BYTES;
 
   return (
-    <aside className="flex flex-col gap-4">
+    <aside className="flex min-w-0 flex-col gap-4">
       <section className="panel flex flex-col gap-3 p-4">
         <SectionTitle index="01" title="1-Click Stack Presets" />
         <div className="grid gap-2 md:grid-cols-3 lg:grid-cols-1">

@@ -1,14 +1,13 @@
 /**
  * Pure helpers that edit the user's mcp.json text in the Workbench editor.
- * They never touch secrets: entries added here carry only a Wellknown handle, a public endpoint URL,
- * and a read-only hint.
+ * They never touch secrets: entries added here carry only a Wellknown handle and a public endpoint
+ * URL. They never claim `readOnly`: a server is only as safe as its observed tools and scopes show.
  */
 
 export interface StackServerEntry {
   wellknownHandle?: string;
   url?: string;
   type?: string;
-  readOnly?: boolean;
 }
 
 export interface WellknownServerRef {
@@ -57,13 +56,12 @@ export function uniqueServerKey(existing: Iterable<string>, base: string): strin
   return `${cleanBase}-${suffix}`;
 }
 
-export function buildWellknownEntry(ref: WellknownServerRef, readOnly: boolean): StackServerEntry {
+export function buildWellknownEntry(ref: WellknownServerRef): StackServerEntry {
   const entry: StackServerEntry = { wellknownHandle: ref.handle };
   if (ref.primaryEndpointUrl) {
     entry.url = ref.primaryEndpointUrl;
     entry.type = "http";
   }
-  if (readOnly) entry.readOnly = true;
   return entry;
 }
 
@@ -80,14 +78,15 @@ export function addWellknownServer(text: string, ref: WellknownServerRef): Stack
   const mapKey = serverMapKey(config);
   const servers: JsonObject = isPlainObject(config[mapKey]) ? { ...(config[mapKey] as JsonObject) } : {};
   const key = uniqueServerKey(Object.keys(servers), ref.handle);
-  servers[key] = buildWellknownEntry(ref, false);
+  servers[key] = buildWellknownEntry(ref);
 
   return { ok: true, text: serialize({ ...config, [mapKey]: servers }), key };
 }
 
 /**
- * Replaces the risky server `targetName` with a read-only Wellknown alternative, keeping the
- * position of the entry in the server map so the editor diff stays readable.
+ * Replaces the risky server `targetName` with a Wellknown alternative, keeping the position of the
+ * entry in the server map so the editor diff stays readable. The re-analysis then classifies the
+ * alternative from its own Wellknown record, with no read-only claim added here.
  */
 export function swapServerWithAlternative(
   text: string,
@@ -114,7 +113,7 @@ export function swapServerWithAlternative(
   const next: JsonObject = {};
   for (const [key, value] of Object.entries(current)) {
     if (key === targetKey) {
-      next[newKey] = buildWellknownEntry(ref, true);
+      next[newKey] = buildWellknownEntry(ref);
     } else {
       next[key] = value;
     }
