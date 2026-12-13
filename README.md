@@ -72,7 +72,7 @@ Live smoke test against `https://blastradius-beta.vercel.app` (Dec 13, 2026, v0.
 | `POST /api/simulate` | `sandcovery_live`, before **1 HTTP request / 37 B** to the loopback collector, after **0 / 0 B**, `teardownConfirmed: true`, runtime `python3`, exit 0 |
 | `GET /api/mcp` | 4 tools, prompt `audit_mcp_stack`, resource `blastradius://registry-insights` |
 
-`npm run check`: 147 tests pass (locally 146 plus 1 skipped when `python3` is missing; CI runs all 147).
+`npm run check`: 149 tests pass (locally 148 plus 1 skipped when `python3` is missing; CI runs all 149).
 
 ## Use it from your agent (remote MCP)
 
