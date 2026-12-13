@@ -60,3 +60,81 @@ jobs:
           test "$(jq -r '.analysis.riskGrade' safe.json)" = "SAFE"
           test "$(jq '.analysis.totalAttackPaths' risky.json)" -gt 0
           test "$(jq '.analysis.minCut.coveragePct' risky.json)" -eq 100
+
+  agent-stack-gate:
+    name: BlastRadius gate on agent-stack/.mcp.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      BLASTRADIUS_URL: https://blastradius-beta.vercel.app
+      STACK: agent-stack/.mcp.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Score the stack against the base branch (env and header values redacted first)
+        id: score
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          score() {
+            jq '(.mcpServers // {}) | map_values((if has("env") then .env |= map_values("<redacted>") else . end) | (if has("headers") then .headers |= map_values("<redacted>") else . end)) | {mcpServers: .}' "$1" > redacted.json
+            jq -n --slurpfile cfg redacted.json --arg sid "$3" \
+              '{stackId: $sid, rawConfig: $cfg[0], enrichWithWellknown: false, includeNarrative: false, includeAlternatives: false}' > body.json
+            curl -sS --fail-with-body --max-time 60 -X POST "$BLASTRADIUS_URL/api/analyze" \
+              -H 'Content-Type: application/json' --data @body.json > "$2"
+          }
+          score "$STACK" head.json agent-stack-head
+          base_label="base"
+          if [ -n "${BASE_REF:-}" ] && git show "origin/$BASE_REF:$STACK" > base.mcp.json 2>/dev/null; then
+            score base.mcp.json base.json agent-stack-base
+            base_label="\`$BASE_REF\`"
+          else
+            echo '{"analysis":{"blastRadiusScore":0,"riskGrade":"none","totalAttackPaths":0,"minCut":{"checkpoints":[]}}}' > base.json
+          fi
+          row() { jq -r --arg l "$1" '"| \($l) | \(.analysis.blastRadiusScore)/100 | \(.analysis.riskGrade) | \(.analysis.totalAttackPaths) | \([.analysis.minCut.checkpoints[].serverName] | if length == 0 then "none" else join(", ") end) |"' "$2"; }
+          head_paths=$(jq '.analysis.totalAttackPaths' head.json)
+          base_paths=$(jq '.analysis.totalAttackPaths' base.json)
+          {
+            echo "### BlastRadius gate: \`$STACK\`"
+            echo
+            if [ "$head_paths" -gt 0 ]; then
+              echo "**Blocked.** This stack holds $head_paths Lethal Trifecta chain(s): untrusted input can reach private data and leave through an external sink."
+            else
+              echo "**Passed.** No Lethal Trifecta chain in this stack."
+            fi
+            echo
+            echo "| Stack | Score | Grade | Lethal chains | Min-Cut gates |"
+            echo "|---|---|---|---|---|"
+            row "$base_label" base.json
+            row "this change" head.json
+            if [ "$head_paths" -gt 0 ]; then
+              echo
+              echo "Chains found:"
+              jq -r '.analysis.attackPaths[:8][] | "- `\(.title)`"' head.json
+              echo
+              echo "To merge, put a human approval gate on $(jq -r '[.analysis.minCut.checkpoints[] | "`\(.serverName)`"] | join(" and ")' head.json) (the exact Min-Cut for this stack), or drop the server. Explore it in the [Workbench]($BLASTRADIUS_URL)."
+            fi
+          } > report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$head_paths" != "$base_paths" ] || ! cmp -s "$STACK" base.mcp.json 2>/dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Comment the result on the pull request
+        if: github.event_name == 'pull_request' && steps.score.outputs.changed == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --body-file report.md
+      - name: Fail on any Lethal Trifecta chain
+        run: |
+          paths=$(jq '.analysis.totalAttackPaths' head.json)
+          if [ "$paths" -gt 0 ]; then
+            echo "::error file=$STACK,title=BlastRadius gate::$paths Lethal Trifecta chain(s), score $(jq '.analysis.blastRadiusScore' base.json) -> $(jq '.analysis.blastRadiusScore' head.json). Min-Cut gate: $(jq -r '[.analysis.minCut.checkpoints[].serverName] | join(", ")' head.json)."
+            exit 1
+          fi
+          echo "No Lethal Trifecta chain in $STACK."
