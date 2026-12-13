@@ -104,7 +104,9 @@ export function RemediationPanel({
           : trustReceipt;
   const exportText = tab === "ci" ? ciYaml : JSON.stringify(exportData, null, 2);
   const filename =
-    tab === "guard"
+    tab === "ci"
+      ? "blastradius-mcp-gate.yml"
+      : tab === "guard"
       ? "blastradius-guard.json"
       : tab === "policy"
         ? `blastradius-policy-${analysis.stackId}.json`
@@ -300,7 +302,11 @@ export function RemediationPanel({
           </div>
           <div className="flex items-center gap-1.5">
             <CopyButton text={exportText} />
-            {tab !== "ci" && <DownloadButton filename={filename} data={exportData} />}
+            {tab === "ci" ? (
+              <DownloadButton filename={filename} text={ciYaml} />
+            ) : (
+              <DownloadButton filename={filename} data={exportData} />
+            )}
           </div>
         </div>
         {tab === "guard" && (

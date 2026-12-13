@@ -106,7 +106,11 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
 }
 
 export function downloadJson(filename: string, data: unknown): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  downloadText(filename, JSON.stringify(data, null, 2), "application/json");
+}
+
+export function downloadText(filename: string, text: string, type = "text/plain"): void {
+  const blob = new Blob([text], { type });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -117,15 +121,18 @@ export function downloadJson(filename: string, data: unknown): void {
   URL.revokeObjectURL(url);
 }
 
-export function DownloadButton({ filename, data }: { filename: string; data: unknown }) {
+export function DownloadButton({ filename, data, text }: { filename: string; data?: unknown; text?: string }) {
+  const extension = filename.slice(filename.lastIndexOf("."));
   return (
     <button
       type="button"
-      onClick={() => downloadJson(filename, data)}
+      onClick={() =>
+        text !== undefined ? downloadText(filename, text, "application/yaml") : downloadJson(filename, data)
+      }
       className="surface-specular inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-panel-raised px-2.5 py-1 text-[11.5px] font-medium text-ink transition-colors hover:border-white/25 hover:bg-[#18213a]"
     >
       <Download aria-hidden="true" className="size-3.5" />
-      <span className="font-mono">.json</span>
+      <span className="font-mono">{extension}</span>
     </button>
   );
 }
