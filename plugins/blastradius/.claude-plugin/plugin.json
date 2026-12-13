@@ -6,5 +6,6 @@
   "homepage": "https://blastradius-beta.vercel.app",
   "repository": "https://github.com/Aspart7/blastradius-mcp",
   "license": "MIT",
+  "privacyPolicyUrl": "https://github.com/Aspart7/blastradius-mcp#privacy",
   "keywords": ["mcp", "security", "prompt-injection", "lethal-trifecta", "human-in-the-loop", "hooks"]
 }
