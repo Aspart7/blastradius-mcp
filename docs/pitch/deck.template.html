@@ -7,7 +7,7 @@
   11 slides, 1920×1080 each. scripts/render-pitch.mjs fills the registry tokens from src/data/registry-insights.json
   and prints this file to BlastRadius-pitch-deck.pdf.
   Local assets: cover-render.webp (slide 1, same art as the cover) and workbench-shot.png (slide 9, a headless
-  Chrome 1440×860 capture of https://blastradius-beta.vercel.app with the Engineering Copilot preset loaded).
+  Chrome 1560×940 capture of https://blastradius-beta.vercel.app with the Engineering Copilot preset loaded).
   Headlines use the Bahnschrift variable font from disk (width axis), like the cover.
 -->
 <style>
@@ -273,6 +273,7 @@
     <div>
       <p class="lead" style="margin-top:0">Each lethal path is assigned to a gated server and the role it plays there — sink before private data before untrusted input — so only outbound actions ask. Reads stay frictionless.</p>
       <p class="lead">If a role can't be traced to a specific tool, the whole server is gated. The export never under-gates; a property test checks every path of every preset.</p>
+      <p class="lead"><b class="safe">Proven minimal (ν = τ = 2):</b> <span class="mono" style="font-size:0.82em">fetch → filesystem → slack</span> and <span class="mono" style="font-size:0.82em">github</span> share no server, so one gate can never cover both.</p>
     </div>
 <pre>// .claude/settings.json  — generated
 {
@@ -391,7 +392,7 @@ exactly this outbound call.
       <div class="card t-blue"><h3>Web Workbench</h3><p>Attack graph, evidence inspector, live sandbox proof, one-click exports. Next.js 15 on Vercel.</p></div>
       <div class="card t-gate"><h3>Remote MCP server</h3><p>4 tools, an audit prompt and a registry resource over Streamable HTTP at <span class="mono">/api/mcp</span>.</p></div>
       <div class="card t-leak"><h3>Claude Code plugin</h3><p>Audit skill, MCP-config reviewer agent, flow-guard hooks. Passes <span class="mono">claude plugin validate</span>.</p></div>
-      <div class="card t-safe"><h3>CI gate</h3><p>GitHub Action redacts env &amp; header secrets, scores the PR's MCP config, fails on a lethal regression.</p></div>
+      <div class="card t-safe"><h3>CI gate</h3><p>GitHub Action redacts env &amp; header secrets, scores the PR's MCP config, fails on a lethal regression. Live: open PR #1, 17 SAFE → 68 HIGH, blocked.</p></div>
     </div>
   </div>
 <pre class="cli">$ claude mcp add --transport http blastradius https://blastradius-beta.vercel.app/api/mcp
@@ -423,15 +424,17 @@ $ <span class="k">claude plugin install</span> blastradius --marketplace Aspart7
 <section class="slide">
   <p class="eyebrow"><b>10</b> · Built in 48 hours, verified live</p>
   <h2>Find the chain. Cut it with the fewest human decisions. <span class="safe">Enforce it where the agent runs.</span></h2>
-  <table class="checks" style="margin-top:48px">
+  <table class="checks" style="margin-top:32px">
     <tr><th>Check</th><th>Result</th></tr>
     <tr><td>Production smoke test</td><td><b>13 / 13</b> — Wellknown authenticated, Sandcovery live, Gemini live</td></tr>
-    <tr><td>Tests &amp; CI</td><td><b>143 tests, 0 ESLint warnings</b> (incl. the guard hook end to end and the demo MCP servers over stdio), GitHub Actions on every push, dogfood gate against the live deployment</td></tr>
+    <tr><td>Tests &amp; CI</td><td><b>149 tests, 0 ESLint warnings</b> (incl. the guard hook end to end and the demo MCP servers over stdio), GitHub Actions on every push, dogfood gate against the live deployment</td></tr>
+    <tr><td>Live CI gate</td><td>Open <b>PR #1</b> adds Slack to a safe stack: check fails, <b>17 SAFE → 68 HIGH</b>, gate on <span class="mono" style="font-size:0.9em">slack</span></td></tr>
     <tr><td>Claude Code plugin</td><td>Passes <b class="mono" style="font-size:0.9em">claude plugin validate</b> with <b>0 warnings</b></td></tr>
     <tr><td>Honest provenance</td><td><b>Every adapter</b> labels live vs fallback; fallbacks are never shown as live</td></tr>
     <tr><td>Security</td><td>Allowlisted origins only (no SSRF) · 64 KB / 30-server caps · secrets stripped at parse</td></tr>
   </table>
-  <div class="pills" style="margin-top:56px">
+  <p class="lead" style="font-size:24px; margin-top:22px"><b class="ink">Next steps:</b> one-command scan of local Claude / Cursor configs · org policy registry with signed receipts · automatic re-scan when a server's tool surface changes.</p>
+  <div class="pills" style="margin-top:22px">
     <span class="pill safe" style="border-color:#10b98166">blastradius-beta.vercel.app</span>
     <span class="pill blue" style="border-color:#38bdf866">github.com/Aspart7/blastradius-mcp</span>
     <span class="pill gate" style="border-color:#f59e0b66">wellknown.network/agents/blastradius</span>
