@@ -41,7 +41,7 @@ Tell the user in one line which servers you are about to send to the hosted anal
    (for example: "a web page read by `fetch` can make the agent read a private repo through `github`
    and post it to Slack").
 2. Call `compute_min_cut_policy` with the same `rawConfig`. Report the checkpoints and the prompt
-   reduction. Its result carries two enforcement options:
+   reduction, and quote `optimalitySummary` verbatim: it is the proof that no smaller gate set works. Its result carries two enforcement options:
    - `claudeCodeRuntimeGuard.policy`: the flow guard policy (recommended). It asks only when the
      session has already taken in untrusted input and read private data, and a call can send data out.
      `claudeCodeRuntimeGuard.replay` shows how many prompts it saves against the static rules.

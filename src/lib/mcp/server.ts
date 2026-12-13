@@ -89,6 +89,28 @@ function resolveStackInput(args: StackInputArgs): { raw: RawStackInput; stackId?
   return { raw: args.rawConfig, stackId: args.stackId };
 }
 
+/** One sentence an agent can quote: why the Min-Cut cannot be smaller (see OptimalityCertificate). */
+export function buildOptimalitySummary(analysis: BlastRadiusAnalysis): string {
+  const cert = analysis.minCut.certificate;
+  const gates = analysis.minCut.checkpoints.length;
+  if (analysis.totalAttackPaths === 0 || !cert) {
+    return "No Lethal Trifecta chain: no human gate is needed.";
+  }
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  if (cert.method === "disjoint_packing") {
+    if (gates === 1) {
+      return "Proven optimal (ν = τ = 1): one gate cuts every chain, and any stack with a chain needs at least one.";
+    }
+    const titles = new Map(analysis.attackPaths.map((p) => [p.id, p.title]));
+    const chains = cert.witnessPaths.map((w) => titles.get(w.pathId) ?? w.serverIds.join(" + ")).join("; ");
+    return `Proven optimal (ν = τ = ${gates}): ${plural(cert.lowerBound, "server-disjoint chain")} (${chains}), so ${plural(gates - 1, "gate")} cannot cover them all.`;
+  }
+  if (cert.method === "exhaustive_search") {
+    return `Proven optimal by exact hitting-set search: no set of ${plural(gates - 1, "gate")} cuts every chain (largest server-disjoint packing: ν = ${cert.lowerBound} < τ = ${gates}).`;
+  }
+  return `Not proven optimal: the greedy fallback uses ${plural(gates, "gate")}; at least ${cert.lowerBound} are required.`;
+}
+
 function jsonResult(payload: Record<string, unknown>): CallToolResult {
   return {
     content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
@@ -173,6 +195,8 @@ export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions 
           servers: analysis.servers,
           attackPaths: analysis.attackPaths,
           minCutCheckpoints: analysis.minCut.checkpoints,
+          minCutCertificate: analysis.minCut.certificate ?? null,
+          optimalitySummary: buildOptimalitySummary(analysis),
           warnings: analysis.warnings,
           wellknownEnrichment: {
             enrichedServers: wellknownByServerId.size,
@@ -208,6 +232,7 @@ export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions 
           riskGrade: analysis.riskGrade,
           totalAttackPaths: analysis.totalAttackPaths,
           minCut: analysis.minCut,
+          optimalitySummary: buildOptimalitySummary(analysis),
           policy,
           trustReceipt,
           claudeCodePermissions: buildClaudeCodePermissions(analysis),
@@ -316,6 +341,7 @@ export function createBlastRadiusMcpServer(options: BlastRadiusMcpServerOptions 
               "Audit this MCP stack with the BlastRadius tools.",
               "1. Call analyze_mcp_stack and explain the top Lethal Trifecta path in plain words.",
               "2. Call compute_min_cut_policy and list the human-approval checkpoints and the prompt reduction.",
+              "   Quote optimalitySummary verbatim: it is the certificate that no smaller set of gates works.",
               "3. Recommend the flow-aware runtime guard (claudeCodeRuntimeGuard) for Claude Code, or the static permissions.ask rules.",
               "4. For the riskiest gated server, call find_safer_mcp_alternatives.",
               "Quote every provenance field (dataSource, executionMode) exactly as returned.",

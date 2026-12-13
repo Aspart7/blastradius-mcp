@@ -223,6 +223,8 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
       riskGrade: string;
       totalAttackPaths: number;
       minCutCheckpoints: unknown[];
+      minCutCertificate: { method: string; proven: boolean; lowerBound: number; witnessPaths: unknown[] } | null;
+      optimalitySummary: string;
       servers: Array<{ roles: string[] }>;
       wellknownEnrichment: { dataSource: string };
     };
@@ -231,6 +233,10 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
     expect(data.totalAttackPaths).toBeGreaterThan(0);
     expect(data.minCutCheckpoints.length).toBeGreaterThan(0);
     expect(data.wellknownEnrichment.dataSource).toBe("disabled");
+    expect(data.minCutCertificate).toMatchObject({ method: "disjoint_packing", proven: true, lowerBound: 2 });
+    expect(data.minCutCertificate?.witnessPaths).toHaveLength(2);
+    expect(data.optimalitySummary).toMatch(/^Proven optimal \(ν = τ = 2\): 2 server-disjoint chains \(/);
+    expect(data.optimalitySummary).toContain("1 gate cannot cover them all");
     expect((result as CallToolResult).structuredContent).toMatchObject({ riskGrade: "CRITICAL" });
   });
 
@@ -261,7 +267,8 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
     const data = parseToolJson(result) as {
       stackId: string;
       totalAttackPaths: number;
-      minCut: { checkpoints: Array<{ serverId: string }> };
+      minCut: { checkpoints: Array<{ serverId: string }>; certificate?: { method: string } };
+      optimalitySummary: string;
       policy: { rules: unknown[]; totalLethalPathsAfter: number };
       trustReceipt: { algorithm: string; receiptHash: string; pathsBlocked: number };
       claudeCodePermissions: {
@@ -276,6 +283,8 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
         install: { plugin: string; pluginInClaudeCode: string[] };
       };
     };
+    expect(data.minCut.certificate?.method).toBe("disjoint_packing");
+    expect(data.optimalitySummary).toContain("Proven optimal (ν = τ = 2)");
     expect(data.claudeCodeRuntimeGuard.path).toBe(".claude/blastradius-guard.json");
     expect(data.claudeCodeRuntimeGuard.policy.schema).toBe("blastradius.runtime-guard/v1");
     expect(Object.keys(data.claudeCodeRuntimeGuard.policy.servers)).toContain("slack");
@@ -298,6 +307,16 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
     expect(data.trustReceipt.pathsBlocked).toBe(data.totalAttackPaths);
   });
 
+  it("compute_min_cut_policy says no gate is needed for a safe stack", async () => {
+    client = await connectClient();
+    const safe = PRESET_STACKS.find((preset) => preset.id === "read-only-research")!;
+    const data = parseToolJson(
+      await client.callTool({ name: "compute_min_cut_policy", arguments: { presetId: safe.id } })
+    ) as { totalAttackPaths: number; optimalitySummary: string };
+    expect(data.totalAttackPaths).toBe(0);
+    expect(data.optimalitySummary).toBe("No Lethal Trifecta chain: no human gate is needed.");
+  });
+
   it("serves an audit prompt and the registry scan as an MCP resource", async () => {
     client = await connectClient();
     const prompts = await client.listPrompts();
@@ -305,6 +324,7 @@ describe("M3 Hosted Remote MCP Server (/api/mcp)", () => {
     const prompt = await client.getPrompt({ name: "audit_mcp_stack", arguments: {} });
     const text = (prompt.messages[0]!.content as { text: string }).text;
     expect(text).toContain("compute_min_cut_policy");
+    expect(text).toContain("optimalitySummary");
     expect(text).toContain(PRESET_STACKS[0]!.id);
 
     const resources = await client.listResources();
