@@ -22,6 +22,8 @@ claude plugin install blastradius --marketplace Aspart7/blastradius-mcp
 /plugin install blastradius@blastradius
 ```
 
+[![BlastRadius Workbench: the Engineering Copilot stack scores 89 CRITICAL with 12 cross-server Lethal Trifecta chains, cut by 2 Min-Cut human gates](./docs/pitch/workbench-shot.png)](https://blastradius-beta.vercel.app)
+
 > Built from scratch for **Agent Stack 48**: `Track 02 — Tools & Toolkits for AI Agents`, plus the **Wellknown**, **Sandcovery** and **Human+Tech Week (Area 04: Human+AI Collaboration & Trust)** bounties.
 
 ---
@@ -62,7 +64,7 @@ Live smoke test against `https://blastradius-beta.vercel.app` (Dec 13, 2026, v0.
 | `POST /api/simulate` | `sandcovery_live`, before **1 HTTP request / 37 B** to the loopback collector, after **0 / 0 B**, `teardownConfirmed: true`, runtime `python3`, exit 0 |
 | `GET /api/mcp` | 4 tools, prompt `audit_mcp_stack`, resource `blastradius://registry-insights` |
 
-`npm run check`: 136 tests pass locally (the python3 harness test runs only where `python3` is installed, as in CI).
+`npm run check`: 143 tests pass (locally 142 plus 1 skipped when `python3` is missing; CI runs all 143).
 
 ## Use it from your agent (remote MCP)
 
