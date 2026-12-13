@@ -275,10 +275,19 @@ export function parseMcpStackConfig(rawInput: RawStackInput): ParseStackResult {
         }
       }
     }
+    // HTTP headers (Authorization, X-API-Key, ...) are credentials just like env values: neither the
+    // values nor the header map are kept; real values are only counted for the redaction notice.
+    if (isPlainObject(rawEntry.headers)) {
+      for (const headerVal of Object.values(rawEntry.headers)) {
+        if (typeof headerVal === "string" && !isPlaceholderSecret(headerVal.replace(/^(Bearer|Basic|Token)\s+/i, ""))) {
+          redactedRealValues += 1;
+        }
+      }
+    }
 
     if (redactedRealValues > 0) {
       warnings.push(
-        `Redacted ${redactedRealValues} literal secret value(s) from "${name}". Only env key names are retained.`
+        `Redacted ${redactedRealValues} literal secret value(s) from "${name}". Only env key names are retained; header values are dropped.`
       );
     }
 

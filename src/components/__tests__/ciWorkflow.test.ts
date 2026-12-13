@@ -22,6 +22,7 @@ describe("CI Gate GitHub Action export", () => {
 
   it("redacts env values before uploading and requests no live enrichment", () => {
     expect(yaml).toContain('.env |= map_values(\\"<redacted>\\")'.replace(/\\"/g, '"'));
+    expect(yaml).toContain('.headers |= map_values("<redacted>")');
     expect(yaml).toContain("enrichWithWellknown: false");
     expect(yaml).toContain("permissions:\n  contents: read");
     // Uses only spaces for YAML indentation.

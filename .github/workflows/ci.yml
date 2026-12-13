@@ -36,11 +36,11 @@ jobs:
       BLASTRADIUS_URL: https://blastradius-beta.vercel.app
     steps:
       - uses: actions/checkout@v4
-      - name: Score example MCP stacks via the hosted /api/analyze (env values redacted first)
+      - name: Score example MCP stacks via the hosted /api/analyze (env and header values redacted first)
         run: |
           set -euo pipefail
           score() {
-            jq '(.mcpServers // {}) | map_values(if has("env") then .env |= map_values("<redacted>") else . end) | {mcpServers: .}' "$1" > redacted.json
+            jq '(.mcpServers // {}) | map_values((if has("env") then .env |= map_values("<redacted>") else . end) | (if has("headers") then .headers |= map_values("<redacted>") else . end)) | {mcpServers: .}' "$1" > redacted.json
             jq -n --slurpfile cfg redacted.json --arg sid "ci-$(basename "$1" .mcp.json)" \
               '{stackId: $sid, rawConfig: $cfg[0], enrichWithWellknown: false, includeNarrative: false, includeAlternatives: false}' > body.json
             curl -sS --fail-with-body --max-time 60 -X POST "$BLASTRADIUS_URL/api/analyze" \

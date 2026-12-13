@@ -147,6 +147,23 @@ describe("BlastRadius Core Engine", () => {
       expect(serialized).not.toContain(dbPass);
       expect(parsed.warnings.some((w) => w.includes("Redacted 5 literal secret"))).toBe(true);
     });
+
+    it("drops HTTP header values (Authorization, API keys) and counts only real ones", () => {
+      const token = "ghp_HEADER_SECRET_DO_NOT_LEAK_123";
+      const parsed = parseMcpStackConfig({
+        mcpServers: {
+          remote: {
+            type: "http",
+            url: "https://mcp.example.com/mcp",
+            headers: { Authorization: `Bearer ${token}`, "X-Api-Key": "${API_KEY}", "X-Team": "<team-id>" },
+          },
+        },
+      });
+      expect(JSON.stringify(parsed)).not.toContain(token);
+      expect(parsed.warnings.some((w) => w.includes("Redacted 1 literal secret") && w.includes("header values"))).toBe(
+        true
+      );
+    });
   });
 
   describe("Classifier Precision & Windows Launcher Compatibility", () => {

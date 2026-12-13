@@ -1,7 +1,7 @@
 export const CI_WORKFLOW_PATH = ".github/workflows/blastradius-mcp-gate.yml";
 
 /**
- * GitHub Action that gates PRs touching MCP configs: env values are redacted locally with jq before
+ * GitHub Action that gates PRs touching MCP configs: env and header values are redacted locally with jq before
  * upload, the stack is scored by this deployment's /api/analyze, and the job fails at or above the
  * score threshold (default: the current stack's score, so regressions are caught).
  */
@@ -33,11 +33,11 @@ export function buildCiWorkflowYaml(endpointOrigin: string, maxScore: number): s
     "    steps:",
     "      - uses: actions/checkout@v4",
     "",
-    "      - name: Analyze MCP stack (env values redacted before upload)",
+    "      - name: Analyze MCP stack (env and header values redacted before upload)",
     "        run: |",
     "          set -euo pipefail",
     '          test -f "$MCP_CONFIG" || { echo "No $MCP_CONFIG in this PR - skipping."; exit 0; }',
-    "          jq '(.mcpServers // .servers // {}) | map_values(if has(\"env\") then .env |= map_values(\"<redacted>\") else . end) | {mcpServers: .}' \"$MCP_CONFIG\" > redacted.json",
+    "          jq '(.mcpServers // .servers // {}) | map_values((if has(\"env\") then .env |= map_values(\"<redacted>\") else . end) | (if has(\"headers\") then .headers |= map_values(\"<redacted>\") else . end)) | {mcpServers: .}' \"$MCP_CONFIG\" > redacted.json",
     '          jq -n --slurpfile cfg redacted.json --arg sid "pr-${{ github.event.pull_request.number }}" \\',
     "            '{stackId: $sid, rawConfig: $cfg[0], enrichWithWellknown: false, includeNarrative: false, includeAlternatives: false}' > body.json",
     '          curl -sS --fail-with-body --max-time 60 -X POST "$BLASTRADIUS_URL/api/analyze" \\',
