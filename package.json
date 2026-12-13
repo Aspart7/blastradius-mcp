@@ -2,6 +2,7 @@
   "name": "blastradius",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "BlastRadius — Compositional Multi-MCP Attack Simulator & Min-Cut Human Oversight Engine",
   "scripts": {
     "dev": "next dev",

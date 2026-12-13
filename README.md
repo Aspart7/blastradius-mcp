@@ -278,3 +278,7 @@ docs/ARCHITECTURE.md
 ```
 
 Engineering playbook for Claude Code: [`CLAUDE.md`](./CLAUDE.md).
+
+## License
+
+[MIT](./LICENSE)
