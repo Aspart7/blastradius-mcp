@@ -1,13 +1,73 @@
 "use client";
 
-import { ArrowLeftRight, CheckCircle2, FileJson, Fingerprint, GitPullRequest, ShieldCheck } from "lucide-react";
+import { Activity, ArrowLeftRight, CheckCircle2, FileJson, Fingerprint, GitPullRequest, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { buildCiWorkflowYaml, CI_WORKFLOW_PATH } from "@/components/ciWorkflow";
 import { buildClaudeCodePermissions } from "@/lib/engine/claudeCode";
+import {
+  buildRuntimeGuardPolicy,
+  callLabel,
+  GUARD_PLUGIN_MARKETPLACE,
+  replayGuardScenarios,
+  RUNTIME_GUARD_POLICY_PATH,
+  type GuardReplay,
+} from "@/lib/engine/runtimeGuard";
 import { CopyButton, DownloadButton, Pill, SectionTitle } from "@/components/ui";
 import type { AnalyzeResponse, WellknownSearchCandidate } from "@/components/types";
 
-type ExportTab = "policy" | "claude" | "receipt" | "ci";
+type ExportTab = "guard" | "policy" | "claude" | "receipt" | "ci";
+
+const PLUGIN_INSTALL = `/plugin install blastradius --marketplace ${GUARD_PLUGIN_MARKETPLACE}`;
+
+function GuardReplayTable({ replay }: { replay: GuardReplay }) {
+  const { totals } = replay;
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas/60 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="eyebrow !text-ink-muted">Session replay · same guard code the hook runs</p>
+        <Pill tone={totals.attacksCaught === totals.attacks ? "safe" : "leak"}>
+          attack caught {totals.attacksCaught}/{totals.attacks}
+        </Pill>
+      </div>
+      <table className="w-full border-collapse text-left font-mono text-[11.5px]">
+        <thead>
+          <tr className="text-ink-faint">
+            <th className="py-1 pr-2 font-medium">session</th>
+            <th className="py-1 pr-2 font-medium">tool calls</th>
+            <th className="py-1 pr-2 text-right font-medium">static ask</th>
+            <th className="py-1 text-right font-medium">flow guard</th>
+          </tr>
+        </thead>
+        <tbody>
+          {replay.scenarios.map((s) => (
+            <tr key={s.id} className="border-t border-line align-top">
+              <td className="py-1.5 pr-2 text-ink">{s.label}</td>
+              <td className="py-1.5 pr-2 text-ink-muted">
+                {s.calls.map((call, i) => (
+                  <span key={`${call}-${i}`} className={s.promptedCalls.includes(call) ? "text-amber-300" : undefined}>
+                    {i > 0 && " → "}
+                    {callLabel(call)}
+                  </span>
+                ))}
+              </td>
+              <td className="py-1.5 pr-2 text-right tabular-nums text-ink-muted">{s.staticPrompts}</td>
+              <td
+                className={`py-1.5 text-right tabular-nums ${s.flowPrompts > 0 ? "text-amber-300" : "text-emerald-400"}`}
+              >
+                {s.flowPrompts}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-[12px] leading-snug text-ink-muted">
+        Static rules prompt <span className="text-ink">{totals.staticPrompts}×</span> across these sessions; the flow
+        guard prompts <span className="text-amber-300">{totals.flowPrompts}×</span>, only where untrusted input and
+        private data are already in the session and the call can send data out.
+      </p>
+    </div>
+  );
+}
 
 export function RemediationPanel({
   data,
@@ -18,7 +78,7 @@ export function RemediationPanel({
   swappingKey: string | null;
   onSwap: (forServerName: string, candidate: WellknownSearchCandidate) => void;
 }) {
-  const [tab, setTab] = useState<ExportTab>("policy");
+  const [tab, setTab] = useState<ExportTab>("guard");
   const [origin, setOrigin] = useState("https://your-blastradius.vercel.app");
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -28,14 +88,25 @@ export function RemediationPanel({
   const ciThreshold = Math.max(40, analysis.blastRadiusScore);
   const ciYaml = tab === "ci" ? buildCiWorkflowYaml(origin, ciThreshold) : "";
   const claudeCode = useMemo(() => buildClaudeCodePermissions(analysis), [analysis]);
-  const exportData = tab === "policy" ? policy : tab === "claude" ? claudeCode.settings : trustReceipt;
+  const guardPolicy = useMemo(() => buildRuntimeGuardPolicy(analysis), [analysis]);
+  const guardReplay = useMemo(() => replayGuardScenarios(analysis), [analysis]);
+  const exportData =
+    tab === "guard"
+      ? guardPolicy
+      : tab === "policy"
+        ? policy
+        : tab === "claude"
+          ? claudeCode.settings
+          : trustReceipt;
   const exportText = tab === "ci" ? ciYaml : JSON.stringify(exportData, null, 2);
   const filename =
-    tab === "policy"
-      ? `blastradius-policy-${analysis.stackId}.json`
-      : tab === "claude"
-        ? "settings.json"
-        : `blastradius-trust-receipt-${analysis.stackId}.json`;
+    tab === "guard"
+      ? "blastradius-guard.json"
+      : tab === "policy"
+        ? `blastradius-policy-${analysis.stackId}.json`
+        : tab === "claude"
+          ? "settings.json"
+          : `blastradius-trust-receipt-${analysis.stackId}.json`;
   const tabClass = (active: boolean) =>
     `inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[12px] font-medium transition ${
       active ? "bg-panel-raised text-ink ring-1 ring-line-strong" : "text-ink-muted hover:text-ink"
@@ -146,7 +217,16 @@ export function RemediationPanel({
 
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="tablist" aria-label="Export format" className="flex gap-1 rounded-md border border-line bg-canvas p-1">
+          <div role="tablist" aria-label="Export format" className="flex flex-wrap gap-1 rounded-md border border-line bg-canvas p-1">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "guard"}
+              onClick={() => setTab("guard")}
+              className={tabClass(tab === "guard")}
+            >
+              <Activity className="size-3.5" /> Runtime Flow Guard
+            </button>
             <button
               type="button"
               role="tab"
@@ -189,6 +269,31 @@ export function RemediationPanel({
             {tab !== "ci" && <DownloadButton filename={filename} data={exportData} />}
           </div>
         </div>
+        {tab === "guard" && (
+          <div className="flex flex-col gap-2">
+            <p className="text-[12.5px] leading-snug text-ink-muted">
+              A Claude Code hook that tracks what each session has touched. It asks a human only when a call can send
+              data out <span className="text-ink">and</span> the session already holds untrusted input and private data,
+              and it tells you which calls brought them in. It fails closed if the policy is broken.
+            </p>
+            {guardReplay ? (
+              <GuardReplayTable replay={guardReplay} />
+            ) : (
+              <p className="font-mono text-[11px] text-emerald-400">
+                No lethal path to replay: the guard would never prompt on this stack.
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-muted">
+              <span>1 · in Claude Code</span>
+              <code className="rounded border border-line bg-[#04060a] px-1.5 py-0.5 text-emerald-300">{PLUGIN_INSTALL}</code>
+              <CopyButton text={PLUGIN_INSTALL} />
+              <span>
+                2 · save below as <span className="text-emerald-400">{RUNTIME_GUARD_POLICY_PATH}</span> (or run{" "}
+                <span className="text-emerald-300">/blastradius:audit-mcp-stack</span>)
+              </span>
+            </div>
+          </div>
+        )}
         {tab === "receipt" && (
           <p className="truncate font-mono text-[11px] text-ink-muted">
             sha256 <span className="text-emerald-400">{trustReceipt.receiptHash}</span>
