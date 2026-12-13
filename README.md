@@ -50,16 +50,19 @@ On the built-in *Engineering Copilot* stack: **12 lethal paths → 2 gated serve
 
 ## Verified on production
 
-Live smoke test against `https://blastradius-beta.vercel.app` (Dec 12, 2026, 13/13 checks):
+Live smoke test against `https://blastradius-beta.vercel.app` (Dec 13, 2026, v0.2.0):
 
 | Check | Result |
 |---|---|
-| `GET /` | 200, Workbench renders |
-| `GET /api/health` | Wellknown `authenticated` (120 req/min) · Sandcovery `sandcovery_live` · Gemini `gemini_live` |
+| `GET /` | 200, Workbench renders; at 390 × 844 the page is exactly 390 px wide (no horizontal scroll) |
+| `GET /api/health` | v0.2.0 · Wellknown `authenticated` (120 req/min) · Sandcovery `sandcovery_live` · Gemini `gemini_live` |
 | `POST /api/analyze` (Engineering Copilot) | 12 paths, score 89 `CRITICAL`, Min-Cut gates `github`, `slack`; `fetch` stays `untrusted_input` only (its look-alike registry hit `web-fetch` is kept as an info-only weak match) |
-| Wellknown | live enrichment + `resolve` alternatives (`wellknown_live`); repeat analysis served from TTL cache in ~0.3 s |
+| Narrative | `gemini_live` from the fallback model `gemini-3.5-flash-lite` while the primary model was rate-limited |
+| Wellknown alternatives | `github`: 3 suggestions re-analyzed, 2 kept (each `paths 12 → 8 · risk 89 → 83`); `slack`: 3 re-analyzed, none lowers the risk, so none is offered |
 | `POST /api/simulate` | `sandcovery_live`, before **1 HTTP request / 37 B** to the loopback collector, after **0 / 0 B**, `teardownConfirmed: true`, runtime `python3`, exit 0 |
-| `POST /api/mcp` `tools/list` | 4 tools |
+| `GET /api/mcp` | 4 tools, prompt `audit_mcp_stack`, resource `blastradius://registry-insights` |
+
+`npm run check`: 136 tests pass locally (the python3 harness test runs only where `python3` is installed, as in CI).
 
 ## Use it from your agent (remote MCP)
 
