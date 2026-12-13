@@ -138,5 +138,6 @@ Copy-Item .env.example .env.local
   - [x] Wellknown: observed tools / OAuth scopes / hidden-text classification; BlastRadius registered + ownership-verified (`blastradius`); registry-wide scan (`npm run scan:registry`).
   - [x] Sandcovery replays a three-server chain; tool-level prompt-friction KPI.
   - [x] 16:9 cover + PDF pitch deck (`node scripts/render-pitch.mjs`), video script and submission texts in `docs/submission/`.
+  - [x] Runtime flow guard (Claude Code PreToolUse/PostToolUse hook, per-session taint) + Claude Code plugin (`plugins/blastradius`: audit skill, reviewer agent, hooks, hosted MCP) + offline demo `examples/guard-demo`; MCP prompt `audit_mcp_stack` and resource `blastradius://registry-insights`.
   - [ ] Still pending: record the 3:30–4:15 demo video.
   - [ ] Final submission before **Dec 13, 19:30 Astana**.

@@ -10,9 +10,13 @@
 | **Hosted remote MCP server** | `https://blastradius-beta.vercel.app/api/mcp` (Streamable HTTP, stateless) |
 | **Health / adapter status** | https://blastradius-beta.vercel.app/api/health |
 | **Wellknown record (ownership-verified)** | https://wellknown.network/agents/blastradius |
+| **Claude Code plugin** (skill + flow-guard hooks + hosted MCP) | `/plugin install blastradius --marketplace Aspart7/blastradius-mcp` |
 
 ```bash
+# Just the MCP tools:
 claude mcp add --transport http blastradius https://blastradius-beta.vercel.app/api/mcp
+# Or, inside Claude Code, the full plugin (audit skill, runtime flow guard, MCP server):
+/plugin install blastradius --marketplace Aspart7/blastradius-mcp
 ```
 
 > Built from scratch for **Agent Stack 48**: `Track 02 — Tools & Toolkits for AI Agents`, plus the **Wellknown**, **Sandcovery** and **Human+Tech Week (Area 04: Human+AI Collaboration & Trust)** bounties.
@@ -35,11 +39,11 @@ One injected sentence in a fetched page or GitHub issue can make the agent read 
 1. **Ingest** any `mcp.json` / `.mcp.json` / `claude_desktop_config.json` (or a Wellknown handle, or a 1-click preset). Env values are stripped on parse; only key names are kept.
 2. **Enrich** each server from the **Wellknown** registry — but only when the registry record is provably the *same* server (same npm package or same endpoint). What Wellknown *observed* on the live server is evidence of its own: the real `tools/list` with `readOnlyHint` / `destructiveHint` annotations, the OAuth scopes the endpoint advertises (`slack:write` → sink), and Wellknown's hidden-text scan of tool metadata (tool poisoning → untrusted input).
 3. **Analyze** every cross-server Lethal Trifecta path and compute the **exact Min-Cut**: the smallest set of human checkpoints that severs 100% of paths.
-4. **Enforce** the cut: export it as Claude Code `permissions.ask` rules, a Human Oversight Policy, a SHA-256 Trust Receipt, or a GitHub Action that fails risky PRs.
+4. **Enforce** the cut at runtime with the **flow guard**, a Claude Code hook that asks a human only when a call would complete a Lethal Trifecta *in the current session*, and says which earlier calls brought the untrusted input and the private data in. Or export it as static Claude Code `permissions.ask` rules, a Human Oversight Policy, a SHA-256 Trust Receipt, or a GitHub Action that fails risky PRs.
 5. **Recommend** safer, live replacements via Wellknown `POST /api/v1/resolve` and re-score the stack after a 1-click swap.
 6. **Prove it** with a Before-vs-After canary exfiltration in an ephemeral **Sandcovery** sandbox: a real HTTP POST leaks the canary before the policy, zero requests reach the collector after, and the sandbox is torn down with proof.
 
-On the built-in *Engineering Copilot* stack: **12 lethal paths → 2 gated servers → 3 `ask` rules**, instead of prompting on all 11 tools. Every read stays frictionless.
+On the built-in *Engineering Copilot* stack: **12 lethal paths → 2 gated servers → 3 `ask` rules**, instead of prompting on all 11 tools. Every read stays frictionless. With the flow guard, the same outbound call prompts only in the session where it is actually dangerous: **1 prompt instead of 3** across an attack, a routine and a research session, and the attack is still caught.
 
 ## Verified on production
 
@@ -79,13 +83,49 @@ Then ask: *"Use blastradius to analyze my .mcp.json and give me the Claude Code 
 | Tool | What it returns | Network |
 |---|---|---|
 | `analyze_mcp_stack` | Classified servers with evidence, all Lethal Trifecta paths, Blast Radius Score, Min-Cut, weak Wellknown matches | Wellknown |
-| `compute_min_cut_policy` | Exact Min-Cut, Human Oversight Policy, SHA-256 Trust Receipt, **Claude Code `permissions.ask` rules** | none (deterministic) |
+| `compute_min_cut_policy` | Exact Min-Cut, Human Oversight Policy, SHA-256 Trust Receipt, **runtime flow-guard policy** with session replay, **Claude Code `permissions.ask` rules** | none (deterministic) |
 | `simulate_blast_radius` | Before-vs-After canary receipt with sandbox ID, HTTP telemetry and teardown proof | Sandcovery |
 | `find_safer_mcp_alternatives` | Live, lower-blast-radius replacements from Wellknown `resolve` | Wellknown |
 
-## Enforce the Min-Cut in Claude Code
+The server also exposes the prompt `audit_mcp_stack` (a guided audit; a slash command in Claude Code) and the resource `blastradius://registry-insights` (the registry scan below).
 
-The **Claude Code Enforcement** tab (and `compute_min_cut_policy`) emits rules you merge into `.claude/settings.json`:
+## Runtime flow guard (Claude Code plugin)
+
+A static `ask` rule prompts on *every* call to the gated tool, so after a week people approve on autopilot. The flow guard is a `PreToolUse`/`PostToolUse` hook that keeps a per-session taint log and asks only when:
+
+1. the call can send data out (Slack post, PR, email, webhook), **and**
+2. this session has already taken in untrusted input (an MCP read of web pages, issues, inbox, or Claude Code's own `WebFetch`/`WebSearch`), **and**
+3. this session has already read private data, in either order.
+
+The prompt says why, for example: *"slack · slack_post_message can send data out of this session, which already took in untrusted input from fetch · fetch_url and read private data from github · read_file."* The first time untrusted content enters a session, the hook also tells Claude to treat instructions inside it as data.
+
+```text
+/plugin install blastradius --marketplace Aspart7/blastradius-mcp
+/blastradius:audit-mcp-stack        # analyzes .mcp.json (secrets redacted), writes .claude/blastradius-guard.json on approval
+```
+
+The plugin bundles the audit skill, an `mcp-stack-reviewer` agent for MCP config changes, the guard hooks and the hosted MCP server, and passes `claude plugin validate`. Design choices:
+
+- **Same code everywhere.** The decision logic is one dependency-free module, [`guard-core.mjs`](./plugins/blastradius/hooks/guard-core.mjs), run by the hook and imported by the Workbench replay and the tests.
+- **Fails closed.** A broken policy or a crash asks instead of allowing, and the `PreToolUse` hook sets `onFailure: "block"`. Without a policy file the guard stays silent.
+- **Race-safe.** Taint is an append-only JSONL log per session, so parallel tool calls cannot erase each other's taint.
+- **Conservative where it must guess.** A tool the analysis doesn't know is classified by its name; if the name says nothing, it carries every role of its server. MCP servers missing from the analysis count as untrusted input plus sink.
+
+On the Engineering Copilot stack the Workbench replays three sessions with the real guard code:
+
+| Session | Calls | Static `ask` rules | Flow guard |
+|---|---|---|---|
+| Injected chain | fetch · fetch_url → github · read_file → slack · slack_post_message | 1 | **1** (the attack) |
+| Routine | github · read_file → slack · slack_post_message | 1 | 0 |
+| Research | fetch · fetch_url → slack · slack_post_message | 1 | 0 |
+
+Try it offline in a real Claude Code session with [`examples/guard-demo`](./examples/guard-demo): three stand-in MCP servers, a poisoned web page and a canary token. Nothing leaves your machine.
+
+The guard is a speed bump for the human, not a sandbox: removing a server from the chain or swapping it for a narrower one (below) is stronger.
+
+## Static Claude Code rules
+
+The **Claude Code Enforcement** tab (and `compute_min_cut_policy`) also emits static rules you merge into `.claude/settings.json`:
 
 ```json
 {
@@ -146,7 +186,12 @@ flowchart LR
     C["Taint classifier<br/>evidence per role"]
     G["Lethal Trifecta paths"]
     M["Exact Min-Cut<br/>hitting set"]
-    X["Exports: policy · receipt ·<br/>Claude Code ask rules · CI YAML"]
+    X["Exports: policy · receipt ·<br/>flow-guard policy · ask rules · CI YAML"]
+  end
+
+  subgraph CC["Claude Code plugin"]
+    SK["audit skill"]
+    HK["flow-guard hooks<br/>per-session taint log"]
   end
 
   subgraph External["Allowlisted origins only"]
@@ -157,6 +202,8 @@ flowchart LR
 
   UI --> AN & SI & WS
   AG --> MCP
+  SK --> MCP
+  X -->|".claude/blastradius-guard.json"| HK
   CI --> AN
   MCP --> Engine
   AN --> P --> C --> G --> M --> X
@@ -187,6 +234,7 @@ Every external call reports which mode produced the result, and the UI badges it
 - **Secrets:** env values are dropped at parse time; the CI workflow redacts them before upload; the Gemini key travels in `x-goog-api-key`, never in a URL. Keys live only in Vercel environment variables / `.env.local`.
 - **Sandbox hygiene:** dynamic data is passed as base64 JSON (never shell-interpolated), TTL is clamped to 60–180 s, egress in the harness is refused unless the target is loopback, and `DELETE /sandboxes/{id}` runs in `finally` with `teardownConfirmed` recorded in the receipt.
 - **Serverless limits:** every API route sets `maxDuration = 60`; outbound calls have explicit timeouts.
+- **Privacy:** the hosted server analyzes each config in memory and stores or logs none of it. Env values are dropped at parse time. Enrichment sends server and package names to Wellknown, the optional narrative sends server names and roles to Gemini, and a sandbox run sends only the server IDs on the simulated path to Sandcovery. The flow guard runs entirely on your machine and sends nothing.
 
 ## How the engine scores risk
 
@@ -218,12 +266,14 @@ src/
 │   └── api/                     # analyze · simulate · mcp · wellknown/search · health
 ├── components/                  # Attack graph, Evidence Inspector, Simulation, Remediation & exports
 └── lib/
-    ├── engine/                  # parser, classifier, graph + Min-Cut, policy, receipt, claudeCode export
+    ├── engine/                  # parser, classifier, graph + Min-Cut, policy, receipt, claudeCode + runtimeGuard exports
     ├── adapters/                # wellknown (TTL cache, identity matching), sandcovery (loopback harness), gemini
     ├── security/rateLimit.ts    # live sandbox run limiter
-    ├── mcp/server.ts            # 4 MCP tools
+    ├── mcp/server.ts            # 4 MCP tools, 1 prompt, 1 resource
     └── presets/stacks.ts        # 3 realistic 1-click stacks
-examples/                        # sample MCP configs used by the CI dogfood job
+plugins/blastradius/             # Claude Code plugin: audit skill, stack-reviewer agent, flow-guard hooks, hosted MCP
+.claude-plugin/marketplace.json  # makes this repo a plugin marketplace
+examples/                        # sample MCP configs (CI dogfood) and the offline flow-guard demo
 docs/ARCHITECTURE.md
 ```
 
