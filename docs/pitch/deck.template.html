@@ -3,13 +3,26 @@
 <head>
 <meta charset="utf-8" />
 <title>BlastRadius — Pitch Deck</title>
+<!--
+  11 slides, 1920×1080 each. scripts/render-pitch.mjs fills the registry tokens from src/data/registry-insights.json
+  and prints this file to BlastRadius-pitch-deck.pdf.
+  Local assets: cover-render.webp (slide 1, same art as the cover) and workbench-shot.png (slide 9, a headless
+  Chrome 1440×860 capture of https://blastradius-beta.vercel.app with the Engineering Copilot preset loaded).
+  Headlines use the Bahnschrift variable font from disk (width axis), like the cover.
+-->
 <style>
   @page { size: 1920px 1080px; margin: 0; }
+  @font-face {
+    font-family: "BR Display";
+    src: url("file:///C:/Windows/Fonts/bahnschrift.ttf") format("truetype"), local("Bahnschrift");
+    font-weight: 300 700; font-stretch: 75% 100%;
+  }
   :root {
     --bg: #07090d; --panel: #0d1117; --line: #1f2733; --ink: #e8edf3; --muted: #9aa6b5; --faint: #5d6977;
     --leak: #f43f5e; --gate: #f59e0b; --safe: #10b981; --blue: #38bdf8;
     --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
     --sans: "Inter", "Segoe UI", system-ui, sans-serif;
+    --display: "BR Display", "Bahnschrift", "Segoe UI", sans-serif;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -27,12 +40,18 @@
   .slide > * { position: relative; z-index: 1; }
   .eyebrow { font-family: var(--mono); font-size: 22px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint); }
   .eyebrow b { color: var(--leak); font-weight: 600; }
-  h1 { font-size: 96px; line-height: 1.02; font-weight: 700; letter-spacing: -0.03em; }
-  h2 { font-size: 64px; line-height: 1.08; font-weight: 700; letter-spacing: -0.02em; margin-top: 20px; max-width: 1500px; }
+  h1, h2 { font-family: var(--display); font-stretch: 85%; letter-spacing: -0.005em; }
+  h1 { font-size: 104px; line-height: 0.98; font-weight: 700; }
+  h2 { font-size: 72px; line-height: 1.04; font-weight: 700; margin-top: 18px; max-width: 1560px; }
   p.lead { font-size: 32px; line-height: 1.45; color: var(--muted); max-width: 1400px; margin-top: 28px; }
   .leak { color: var(--leak); } .gate { color: var(--gate); } .safe { color: var(--safe); } .blue { color: var(--blue); }
+  .ink { color: var(--ink); }
   .mono { font-family: var(--mono); }
-  .footer { position: absolute; left: 120px; right: 120px; bottom: 56px; display: flex; justify-content: space-between; font-family: var(--mono); font-size: 18px; color: var(--faint); z-index: 1; }
+  .nowrap { white-space: nowrap; }
+  .footer {
+    position: absolute; left: 120px; right: 120px; bottom: 56px; display: flex; justify-content: space-between; gap: 48px;
+    font-family: var(--mono); font-size: 18px; color: var(--faint); white-space: nowrap; z-index: 2;
+  }
   .grid { display: grid; gap: 32px; margin-top: 56px; }
   .g2 { grid-template-columns: 1fr 1fr; } .g3 { grid-template-columns: repeat(3, 1fr); } .g4 { grid-template-columns: repeat(4, 1fr); }
   .card { background: rgba(13,17,23,0.85); border: 1px solid var(--line); border-radius: 18px; padding: 36px; }
@@ -40,15 +59,20 @@
   .card p, .card li { font-size: 24px; line-height: 1.5; color: var(--muted); }
   .card ul { list-style: none; } .card li { padding-left: 28px; position: relative; margin-top: 8px; }
   .card li::before { content: "▸"; position: absolute; left: 0; color: var(--faint); }
-  .big { font-family: var(--mono); font-size: 88px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
-  .big small { font-size: 32px; color: var(--faint); font-weight: 500; }
+  /* Colored top edge: used where the card's color carries meaning (role, gate, outcome). */
+  .t-blue { border-top: 3px solid var(--blue); background: linear-gradient(180deg, rgba(56,189,248,0.08), transparent 140px), rgba(13,17,23,0.85); }
+  .t-gate { border-top: 3px solid var(--gate); background: linear-gradient(180deg, rgba(245,158,11,0.08), transparent 140px), rgba(13,17,23,0.85); }
+  .t-leak { border-top: 3px solid var(--leak); background: linear-gradient(180deg, rgba(244,63,94,0.08), transparent 140px), rgba(13,17,23,0.85); }
+  .t-safe { border-top: 3px solid var(--safe); background: linear-gradient(180deg, rgba(16,185,129,0.08), transparent 140px), rgba(13,17,23,0.85); }
+  .big { font-family: var(--display); font-stretch: 85%; font-size: 92px; font-weight: 700; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
+  .big small { font-size: 34px; color: var(--faint); font-weight: 500; }
+  .big .sep { color: var(--faint); font-weight: 400; padding: 0 0.18em; }
   .label { font-family: var(--mono); font-size: 20px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); margin-top: 18px; }
-  .chain { display: flex; align-items: center; gap: 28px; margin-top: 64px; }
-  .node { border: 2px solid; border-radius: 16px; padding: 26px 34px; min-width: 360px; background: rgba(13,17,23,0.9); }
-  .node .k { font-family: var(--mono); font-size: 18px; letter-spacing: 0.16em; text-transform: uppercase; }
-  .node .v { font-size: 34px; font-weight: 650; margin-top: 8px; }
-  .node .s { font-size: 22px; color: var(--muted); margin-top: 6px; }
-  .arrow { font-size: 56px; color: var(--leak); }
+  .chip {
+    position: absolute; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; z-index: 3;
+    display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 700;
+    background: #0b0f15; border: 2px solid currentColor; box-shadow: 0 0 24px -4px currentColor;
+  }
   pre { font-family: var(--mono); font-size: 24px; line-height: 1.55; background: #04060a; border: 1px solid var(--line); border-radius: 14px; padding: 28px 32px; color: var(--muted); }
   pre .k { color: var(--gate); } pre .s { color: var(--safe); }
   table { width: 100%; border-collapse: collapse; font-size: 24px; margin-top: 40px; }
@@ -56,32 +80,127 @@
   th { font-family: var(--mono); font-size: 18px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); font-weight: 500; }
   td { color: var(--muted); } td b { color: var(--ink); }
   .pill { display: inline-block; font-family: var(--mono); font-size: 18px; padding: 6px 14px; border-radius: 999px; border: 1px solid; margin-right: 10px; }
-  .bar { height: 22px; border-radius: 11px; background: var(--line); overflow: hidden; margin-top: 14px; }
-  .bar > i { display: block; height: 100%; }
+  .pills { display: flex; flex-wrap: wrap; gap: 12px; }
+  .pills .pill { margin: 0; }
+  .bar { height: 14px; border-radius: 7px; background: #1a212c; overflow: hidden; margin-top: 22px; }
+  .bar > i { display: block; height: 100%; border-radius: 7px; }
+  .scale { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 15px; color: var(--faint); margin-top: 8px; }
   .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 18px; margin-top: 64px; }
   .step { border-top: 4px solid var(--line); padding-top: 22px; }
   .step .n { font-family: var(--mono); font-size: 20px; color: var(--faint); }
-  .step .t { font-size: 32px; font-weight: 650; margin-top: 8px; }
+  .step .t { font-family: var(--display); font-stretch: 85%; font-size: 36px; font-weight: 700; margin-top: 8px; }
   .step .d { font-size: 21px; line-height: 1.45; color: var(--muted); margin-top: 10px; }
   .logo { display: flex; align-items: center; gap: 22px; }
   .logo svg { width: 84px; height: 84px; }
   .logo span { font-size: 56px; font-weight: 700; letter-spacing: -0.02em; }
+
+  /* Slide 1: the cover's 3D art on the right, merged into the ground on the left. */
+  .slide > .art { position: absolute; top: 0; left: 100px; width: 1920px; height: 1080px; z-index: 1; }
+  .slide > .art.safe-rings {
+    filter: hue-rotate(158deg) saturate(0.95);
+    -webkit-mask-image: radial-gradient(300px 158px at 1632px 860px, #000 78%, transparent 100%);
+    mask-image: radial-gradient(300px 158px at 1632px 860px, #000 78%, transparent 100%);
+  }
+  .slide > .art-glow { position: absolute; inset: 0; z-index: 1; background: radial-gradient(360px 220px at 1732px 830px, rgba(16,185,129,0.16), transparent 70%); }
+  .slide > .art-ground {
+    position: absolute; inset: 0; z-index: 1;
+    background:
+      linear-gradient(90deg, var(--bg) 0, var(--bg) 900px, rgba(7,9,13,0) 1020px),
+      linear-gradient(0deg, rgba(7,9,13,0.9) 0, rgba(7,9,13,0) 170px);
+  }
+  .title-copy { width: 880px; } .title-copy h1 { font-size: 92px; white-space: nowrap; } .title-copy p.lead { max-width: 800px; }
+  h1 .quiet { display: block; font-weight: 300; color: var(--muted); }
+  h1 .loud { display: block; font-weight: 700; color: var(--ink); }
+
+  /* Slide 2: three nodes over the three cards. */
+  .chain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 64px; position: relative; }
+  .node { border: 2px solid; border-radius: 18px; padding: 28px 34px; background: rgba(13,17,23,0.92); }
+  .node .k { font-family: var(--mono); font-size: 18px; letter-spacing: 0.16em; text-transform: uppercase; }
+  .node .v { font-family: var(--display); font-stretch: 85%; font-size: 48px; font-weight: 700; margin-top: 10px; }
+  .node .s { font-size: 23px; color: var(--muted); margin-top: 6px; }
+  .node .ok { font-family: var(--mono); font-size: 18px; color: var(--safe); margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .chain .chip { color: var(--leak); }
+  .chain .c1 { left: calc((100% - 64px) / 3 + 16px); }
+  .chain .c2 { left: calc((100% - 64px) * 2 / 3 + 48px); }
+
+  /* Slide 3: arrows between the growing percentages. */
+  .climb { position: relative; }
+  .climb .chip { color: var(--gate); width: 48px; height: 48px; margin: -24px 0 0 -24px; font-size: 24px; }
+  .climb .c1 { left: calc((100% - 96px) / 2 + 48px); }
+  .climb .c2 { left: calc((100% - 96px) * 3 / 4 + 80px); }
+
+  /* Slide 6. */
+  .kpi { display: flex; align-items: center; gap: 30px; margin-top: 28px; padding: 22px 30px; border: 1px solid var(--line); border-left: 4px solid var(--safe); border-radius: 14px; background: linear-gradient(90deg, rgba(16,185,129,0.08), transparent 60%), rgba(13,17,23,0.85); }
+  .kpi .big { font-size: 76px; }
+  .kpi .what { font-size: 24px; line-height: 1.4; color: var(--muted); }
+  .kpi .what b { color: var(--ink); }
+
+  /* Slide 7: the gate between before and after. */
+  .proof { display: grid; grid-template-columns: 1fr 200px 1fr; margin-top: 56px; }
+  .gatecol { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 0; }
+  .gatecol .line { flex: 1; width: 2px; }
+  .gatecol .l1 { background: linear-gradient(180deg, rgba(244,63,94,0), var(--leak), var(--gate)); }
+  .gatecol .l2 { background: linear-gradient(180deg, var(--gate), var(--safe), rgba(16,185,129,0)); }
+  .gatecol .tag { font-family: var(--mono); font-size: 17px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gate); border: 1px solid rgba(245,158,11,0.55); border-radius: 999px; padding: 8px 16px; white-space: nowrap; background: rgba(245,158,11,0.08); }
+  .gatecol .arr { font-size: 44px; color: var(--gate); line-height: 1; }
+  .facts .card { padding: 28px 30px; }
+  .facts p.mono { font-size: 21px; line-height: 1.55; color: var(--ink); margin-top: 10px; white-space: nowrap; }
+
+  /* Slide 8. */
+  .verified { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 36px; }
+  .verified .card { padding: 30px 36px; }
+  .vrow { display: flex; align-items: baseline; gap: 18px; font-size: 24px; color: var(--muted); margin-top: 14px; }
+  .vrow .srv { font-family: var(--mono); color: var(--ink); width: 110px; flex: none; }
+  .badge { display: inline-block; font-family: var(--mono); font-size: 17px; letter-spacing: 0.1em; padding: 6px 14px; border-radius: 999px; color: var(--safe); border: 1px solid rgba(16,185,129,0.6); background: rgba(16,185,129,0.1); }
+
+  /* Slide 9: the live product in a browser frame. */
+  .runs { display: grid; grid-template-columns: 880px 1fr; gap: 40px; margin-top: 40px; align-items: start; }
+  .browser { border: 1px solid #263142; border-radius: 14px; overflow: hidden; background: #0b0f15; box-shadow: 0 30px 80px rgba(0,0,0,0.55), 0 0 60px -20px rgba(56,189,248,0.25); }
+  .browser .chrome { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid #1c2430; background: #0e131b; }
+  .browser .dot { width: 12px; height: 12px; border-radius: 50%; background: #2a3442; }
+  .browser .addr { margin: 0 auto; font-family: var(--mono); font-size: 15px; color: var(--muted); background: #070a0f; border: 1px solid #1c2430; border-radius: 8px; padding: 4px 18px; }
+  .browser img { display: block; width: 100%; }
+  .surfaces { display: grid; gap: 14px; }
+  .surfaces .card { padding: 16px 24px; border-radius: 14px; }
+  .surfaces h3 { font-size: 23px; margin-bottom: 4px; }
+  .surfaces p { font-size: 19px; line-height: 1.42; }
+  .cli { margin-top: 22px; font-size: 19px; padding: 14px 28px; line-height: 1.6; }
+  table.checks td:first-child { white-space: nowrap; width: 300px; }
+
+  /* Slide 10: comparison. */
+  table.vs { margin-top: 36px; font-size: 22px; }
+  table.vs th, table.vs td { padding: 13px 20px; }
+  table.vs th:nth-child(n+2), table.vs td:nth-child(n+2) { text-align: center; width: 300px; }
+  table.vs th:last-child { color: var(--safe); }
+  table.vs td:last-child { background: rgba(16,185,129,0.07); }
+  table.vs th:last-child { background: rgba(16,185,129,0.07); border-top: 3px solid var(--safe); }
+  .no { color: var(--faint); } .part { color: var(--gate); } .yes { color: var(--safe); font-weight: 700; }
+  .vs small { font-size: 17px; color: var(--faint); margin-left: 6px; }
+  .biz .card { padding: 28px 32px; }
+  .biz .card li { font-size: 22px; margin-top: 6px; }
+  .biz .card h3 { font-size: 27px; margin-bottom: 8px; }
 </style>
 </head>
 <body>
 
 <!-- 1. Title -->
 <section class="slide">
-  <div class="logo">
-    <svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="28" stroke="#f43f5e" stroke-width="3" opacity=".35"/><circle cx="32" cy="32" r="18" stroke="#f43f5e" stroke-width="3" opacity=".65"/><circle cx="32" cy="32" r="7" fill="#f43f5e"/><path d="M32 2v10M32 52v10M2 32h10M52 32h10" stroke="#f59e0b" stroke-width="3"/></svg>
-    <span>Blast<span class="leak">Radius</span></span>
-  </div>
-  <h1 style="margin-top:110px; max-width:1600px">Every MCP server is safe.<br/><span class="leak">Together, they leak.</span></h1>
-  <p class="lead">Find every cross-server data-exfiltration chain in an agent stack, cut all of them with the fewest human approvals, enforce the cut inside Claude Code, asking only when a session turns dangerous, and prove it in a live sandbox.</p>
-  <div style="margin-top:64px">
-    <span class="pill safe" style="border-color:#10b98166">blastradius-beta.vercel.app</span>
-    <span class="pill gate" style="border-color:#f59e0b66">MCP · /api/mcp</span>
-    <span class="pill blue" style="border-color:#38bdf866">wellknown.network/agents/blastradius</span>
+  <img class="art" src="cover-render.webp" alt="" />
+  <img class="art safe-rings" src="cover-render.webp" alt="" />
+  <div class="art-glow"></div>
+  <div class="art-ground"></div>
+  <div class="title-copy">
+    <div class="logo">
+      <svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="22" stroke="#f43f5e" stroke-width="2.6"/><circle cx="32" cy="32" r="13" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="4.2 3.4"/><circle cx="32" cy="32" r="5" fill="#f43f5e"/><path d="M32 2v12M32 50v12M2 32h12M50 32h12" stroke="#d7dde6" stroke-opacity=".85" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Blast<span class="leak">Radius</span></span>
+    </div>
+    <h1 style="margin-top:120px"><span class="quiet">Every MCP server is safe.</span><span class="loud">Together, they leak.</span></h1>
+    <p class="lead" style="font-size:29px; margin-top:40px">Finds every cross-server data-leak chain in an agent stack, cuts all of them with the fewest human approvals, enforces the cut inside Claude Code and proves it in a live sandbox.</p>
+    <div class="pills" style="margin-top:52px">
+      <span class="pill safe" style="border-color:#10b98166">blastradius-beta.vercel.app</span>
+      <span class="pill gate" style="border-color:#f59e0b66">MCP · /api/mcp</span>
+      <span class="pill blue" style="border-color:#38bdf866">wellknown.network/agents/blastradius</span>
+    </div>
   </div>
   <div class="footer"><span>Agent Stack 48 · Track 02 — Tools &amp; Toolkits for AI Agents</span><span>Wellknown · Sandcovery · Human+Tech Area 04</span></div>
 </section>
@@ -91,15 +210,15 @@
   <p class="eyebrow"><b>01</b> · The problem</p>
   <h2>The <span class="leak">Lethal Trifecta</span> only exists in combination</h2>
   <div class="chain">
-    <div class="node" style="border-color:#38bdf8"><div class="k blue">Untrusted input</div><div class="v">fetch</div><div class="s">web page with a hidden instruction</div></div>
-    <div class="arrow">→</div>
-    <div class="node" style="border-color:#f59e0b"><div class="k gate">Private data</div><div class="v">filesystem</div><div class="s">reads .env, source, keys</div></div>
-    <div class="arrow">→</div>
-    <div class="node" style="border-color:#f43f5e"><div class="k leak">Exfiltration sink</div><div class="v">slack</div><div class="s">posts it to a channel</div></div>
+    <div class="node" style="border-color:#38bdf8; box-shadow:0 0 50px -18px #38bdf8"><div class="k blue">Untrusted input</div><div class="v">fetch</div><div class="s">web page with a hidden instruction</div><div class="ok">✓ passes review alone</div></div>
+    <div class="node" style="border-color:#f59e0b; box-shadow:0 0 50px -18px #f59e0b"><div class="k gate">Private data</div><div class="v">filesystem</div><div class="s">reads .env, source, keys</div><div class="ok">✓ passes review alone</div></div>
+    <div class="node" style="border-color:#f43f5e; box-shadow:0 0 50px -18px #f43f5e"><div class="k leak">Exfiltration sink</div><div class="v">slack</div><div class="s">posts it to a channel</div><div class="ok">✓ passes review alone</div></div>
+    <div class="chip c1">→</div>
+    <div class="chip c2">→</div>
   </div>
-  <div class="grid g3" style="margin-top:72px">
+  <div class="grid g3" style="margin-top:56px">
     <div class="card"><h3>Not hypothetical</h3><p>Prompt-injection data leaks were demonstrated through the GitHub MCP server and the Supabase MCP server in 2025: an issue or a support ticket was enough.</p></div>
-    <div class="card"><h3>Invisible to per-server checks</h3><p>Each server passes review alone. The risk is a property of the <b style="color:var(--ink)">stack</b>, not of any server.</p></div>
+    <div class="card"><h3>Invisible to per-server checks</h3><p>Each server passes review alone. The risk is a property of the <b class="ink">stack</b>, not of any server.</p></div>
     <div class="card"><h3>"Ask on every call" fails</h3><p>Prompting before every tool call trains people to click Allow. Oversight has to be minimal to be real.</p></div>
   </div>
   <div class="footer"><span>"Lethal trifecta" — term coined by Simon Willison (2025)</span><span>BlastRadius</span></div>
@@ -109,24 +228,26 @@
 <section class="slide">
   <p class="eyebrow"><b>02</b> · Evidence from the Wellknown registry</p>
   <h2>Risk you can't see server by server</h2>
-  <div class="grid g4">
+  <div class="grid g4 climb">
     <div class="card"><div class="big">{{SAMPLE}}</div><div class="label">live remote MCP servers scanned</div></div>
-    <div class="card"><div class="big leak">{{SINGLE}}<small>%</small></div><div class="label">are a full trifecta alone</div></div>
-    <div class="card"><div class="big gate">{{PAIRS}}<small>%</small></div><div class="label">of random pairs are lethal together</div></div>
-    <div class="card"><div class="big leak">{{STACKS}}<small>%</small></div><div class="label">of random 4-server stacks contain a lethal path</div></div>
+    <div class="card t-leak"><div class="big leak">{{SINGLE}}<small>%</small></div><div class="label">full trifecta alone</div><div class="bar"><i style="width:{{SINGLE}}%; background:var(--leak)"></i></div><div class="scale"><span>0</span><span>100%</span></div></div>
+    <div class="card t-gate"><div class="big gate">{{PAIRS}}<small>%</small></div><div class="label">random pairs lethal</div><div class="bar"><i style="width:{{PAIRS}}%; background:var(--gate)"></i></div><div class="scale"><span>0</span><span>100%</span></div></div>
+    <div class="card t-leak"><div class="big leak">{{STACKS}}<small>%</small></div><div class="label">4-server stacks lethal</div><div class="bar"><i style="width:{{STACKS}}%; background:linear-gradient(90deg, var(--gate), var(--leak))"></i></div><div class="scale"><span>0</span><span>100%</span></div></div>
+    <div class="chip c1">→</div>
+    <div class="chip c2">→</div>
   </div>
-  <div class="grid g3" style="margin-top:40px">
+  <div class="grid g3" style="margin-top:36px">
     <div class="card"><h3>Each role is common</h3><p><b class="blue">{{ROLE_U}}%</b> ingest untrusted content · <b class="gate">{{ROLE_P}}%</b> touch private data · <b class="leak">{{ROLE_S}}%</b> can send data out. Combine a few and the chain closes.</p></div>
     <div class="card"><h3 class="gate">{{AUTH_BOUNDARY}}% hide their tools</h3><p>behind authentication, so a reviewer has only the config and registry metadata. BlastRadius works with exactly that — and uses observed facts when they exist.</p></div>
-    <div class="card"><h3 class="blue">Lower bound: {{OBS_STACKS}}%</h3><p>of 4-server stacks are lethal using <b style="color:var(--ink)">only</b> what Wellknown observed live (tools/list, OAuth scopes, hidden-text scan) — before any inference.</p></div>
+    <div class="card"><h3 class="blue">Lower bound: {{OBS_STACKS}}%</h3><p>of 4-server stacks are lethal using <b class="ink">only</b> what Wellknown observed live (tools/list, OAuth scopes, hidden-text scan) — before any inference.</p></div>
   </div>
-  <div class="footer"><span>Sample: {{SAMPLING}} · roles backed by a concrete signal</span><span>{{SCAN_DATE}} · static capability analysis, not exploit tests</span></div>
+  <div class="footer"><span>Sample: {{SAMPLING}}</span><span>{{SCAN_DATE}} · static capability analysis, not exploit tests</span></div>
 </section>
 
 <!-- 4. Solution -->
 <section class="slide">
   <p class="eyebrow"><b>03</b> · The solution</p>
-  <h2>From <span class="mono">mcp.json</span> to an enforced, proven policy</h2>
+  <h2>From <span class="mono" style="font-size:0.86em">mcp.json</span> to an enforced, proven policy</h2>
   <div class="steps">
     <div class="step" style="border-color:#5d6977"><div class="n">01</div><div class="t">Ingest</div><div class="d">mcp.json, claude_desktop_config.json, or a Wellknown handle. Secrets stripped at parse.</div></div>
     <div class="step" style="border-color:#38bdf8"><div class="n">02</div><div class="t">Enrich</div><div class="d">Wellknown facts — only for the provably same server (package or endpoint identity).</div></div>
@@ -136,9 +257,9 @@
     <div class="step" style="border-color:#10b981"><div class="n">06</div><div class="t">Prove</div><div class="d">Canary exfiltration in a Sandcovery sandbox: leaks before, 0 bytes after.</div></div>
   </div>
   <div class="grid g3" style="margin-top:72px">
-    <div class="card"><div class="big leak">12</div><div class="label">lethal chains in a standard dev stack</div></div>
-    <div class="card"><div class="big gate">2 → 3</div><div class="label">gated servers → ask rules</div></div>
-    <div class="card"><div class="big safe">73<small>%</small></div><div class="label">fewer prompts than asking on all 11 tools</div></div>
+    <div class="card t-leak"><div class="big leak">12</div><div class="label">lethal chains in a standard dev stack</div></div>
+    <div class="card t-gate"><div class="big gate">2 → 3</div><div class="label">gated servers → ask rules</div></div>
+    <div class="card t-safe"><div class="big safe">73<small>%</small></div><div class="label">fewer prompts than asking on all 11 tools</div></div>
   </div>
   <div class="footer"><span>Engineering Copilot preset: fetch · filesystem · GitHub · Slack</span><span>BlastRadius</span></div>
 </section>
@@ -172,17 +293,21 @@
 <section class="slide">
   <p class="eyebrow"><b>05</b> · Runtime enforcement inside Claude Code</p>
   <h2>Ask only when the session <span class="leak">turns dangerous</span></h2>
-  <div class="grid g2" style="align-items:start; margin-top:44px">
+  <div class="grid" style="grid-template-columns: 1.3fr 1fr; align-items:start; margin-top:44px">
     <div>
-      <table style="margin-top:0">
-        <tr><th>Session</th><th>Static ask</th><th>Flow guard</th></tr>
-        <tr><td><b>Injected</b> · fetch → github read → slack post</td><td>1</td><td><b style="color:var(--gate)">1</b> caught</td></tr>
-        <tr><td><b>Routine</b> · github read → slack post</td><td>1</td><td><b style="color:var(--safe)">0</b></td></tr>
-        <tr><td><b>Research</b> · fetch → slack post</td><td>1</td><td><b style="color:var(--safe)">0</b></td></tr>
+      <table style="margin-top:0; font-size:23px">
+        <tr><th>Session</th><th class="nowrap">Static ask</th><th class="nowrap">Flow guard</th></tr>
+        <tr><td class="nowrap"><b>Injected</b> · fetch → github read → slack post</td><td>1</td><td class="nowrap"><b style="color:var(--gate)">1</b> caught</td></tr>
+        <tr><td class="nowrap"><b>Routine</b> · github read → slack post</td><td>1</td><td><b style="color:var(--safe)">0</b></td></tr>
+        <tr><td class="nowrap"><b>Research</b> · fetch → slack post</td><td>1</td><td><b style="color:var(--safe)">0</b></td></tr>
       </table>
-      <p class="lead" style="font-size:27px; margin-top:32px">A Claude Code hook keeps a taint log per session. It asks only when a call can send data out <b style="color:var(--ink)">and</b> the session already holds untrusted input and private data, in any order. It fails closed, and it tells the model when untrusted content arrives.</p>
+      <div class="kpi">
+        <div class="big"><span class="gate">3</span><span class="sep">→</span><span class="safe">1</span><small> prompt</small></div>
+        <div class="what"><b class="safe">−67% noise</b> across the three sessions<br/><b>100% of attacks caught</b> — the injected one</div>
+      </div>
+      <p class="lead" style="font-size:25px; margin-top:28px">A Claude Code hook keeps a taint log per session. It asks only when a call can send data out <b class="ink">and</b> the session already holds untrusted input and private data, in any order. It fails closed, and it tells the model when untrusted content arrives.</p>
     </div>
-<pre style="white-space:pre-wrap; font-size:23px">// what the human sees, generated by the hook
+<pre style="white-space:pre-wrap; font-size:20px">// what the human sees, generated by the hook
 <span class="k">BlastRadius flow guard</span>: live Lethal Trifecta.
 <span class="s">slack · slack_post_message</span> can send data out of this
 session, which already took in untrusted input from
@@ -200,23 +325,29 @@ exactly this outbound call.
 <section class="slide">
   <p class="eyebrow"><b>06</b> · Proof, not a claim — Sandcovery</p>
   <h2>A real canary leaks before. <span class="safe">Zero bytes</span> after.</h2>
-  <div class="grid g2">
-    <div class="card" style="border-color:#f43f5e66">
+  <div class="proof">
+    <div class="card t-leak" style="border-color:#f43f5e66; border-top-color:var(--leak)">
       <h3 class="leak">Before policy</h3>
-      <div class="big leak">1 <small>request</small> · 37 <small>bytes</small></div>
-      <p style="margin-top:18px">Injected instruction → agent reads the planted canary → HTTP POST to a collector bound to 127.0.0.1 inside the sandbox.</p>
+      <div class="big leak">1<small> request</small><span class="sep">·</span>37<small> bytes</small></div>
+      <p style="margin-top:22px">Injected instruction → agent reads the planted canary → HTTP POST to a collector bound to 127.0.0.1 inside the sandbox.</p>
     </div>
-    <div class="card" style="border-color:#10b98166">
+    <div class="gatecol">
+      <div class="line l1"></div>
+      <div class="tag">Min-Cut gate</div>
+      <div class="arr">→</div>
+      <div class="line l2"></div>
+    </div>
+    <div class="card t-safe" style="border-color:#10b98166; border-top-color:var(--safe)">
       <h3 class="safe">After Min-Cut gate</h3>
-      <div class="big safe">0 <small>requests</small> · 0 <small>bytes</small></div>
-      <p style="margin-top:18px">The agent may read — the exported rule pauses the outbound <span class="mono">slack_post_message</span> for a human (deny on timeout). The collector receives nothing.</p>
+      <div class="big safe">0<small> requests</small><span class="sep">·</span>0<small> bytes</small></div>
+      <p style="margin-top:22px">The agent may read — the exported rule pauses the outbound <span class="mono">slack_post_message</span> for a human (deny on timeout). The collector receives nothing.</p>
     </div>
   </div>
-  <div class="grid g4" style="margin-top:36px">
-    <div class="card"><div class="label" style="margin-top:0">Lifecycle</div><p class="mono" style="color:var(--ink); margin-top:10px">create → exec → DELETE in finally</p></div>
-    <div class="card"><div class="label" style="margin-top:0">Receipt</div><p class="mono" style="color:var(--ink); margin-top:10px">sandboxId · exit code · teardownConfirmed</p></div>
-    <div class="card"><div class="label" style="margin-top:0">Safety</div><p class="mono" style="color:var(--ink); margin-top:10px">base64 payloads · loopback-only egress · TTL ≤ 180 s</p></div>
-    <div class="card"><div class="label" style="margin-top:0">Abuse limits</div><p class="mono" style="color:var(--ink); margin-top:10px">15 s cooldown · 8/h per IP · 60/h global</p></div>
+  <div class="grid g4 facts" style="margin-top:36px">
+    <div class="card"><div class="label" style="margin-top:0">Lifecycle</div><p class="mono">create → exec<br/>DELETE in finally</p></div>
+    <div class="card"><div class="label" style="margin-top:0">Receipt</div><p class="mono">sandboxId · exit code<br/>teardownConfirmed</p></div>
+    <div class="card"><div class="label" style="margin-top:0">Safety</div><p class="mono">loopback-only egress<br/>base64 args · TTL ≤ 180 s</p></div>
+    <div class="card"><div class="label" style="margin-top:0">Abuse limits</div><p class="mono">15 s cooldown<br/>8/h per IP · 60/h global</p></div>
   </div>
   <div class="footer"><span>Replays a three-server chain (fetch → github → slack), gated exactly where Claude Code asks</span><span>executionMode: sandcovery_live</span></div>
 </section>
@@ -225,43 +356,64 @@ exactly this outbound call.
 <section class="slide">
   <p class="eyebrow"><b>07</b> · Wellknown as the source of truth</p>
   <h2>Observed facts in, invented risk out</h2>
-  <div class="grid g3">
-    <div class="card"><h3>Identity, not name</h3><ul><li>A registry record counts only if it ships the same npm package or serves the same endpoint</li><li>Look-alikes stay info-only "weak matches" (live data: 18 → 12 true paths)</li></ul></div>
-    <div class="card"><h3>What was observed</h3><ul><li>Live <span class="mono">tools/list</span> with readOnly / destructive annotations</li><li>OAuth scopes the endpoint advertises (<span class="mono">slack:write</span> → sink)</li><li>Hidden-text scan → tool-poisoning signal</li></ul></div>
-    <div class="card"><h3>Closing the loop</h3><ul><li>Live replacements via <span class="mono">resolve</span>, each re-analyzed in your stack: offered only if the risk really drops</li><li>BlastRadius itself is <b style="color:var(--safe)">registered and ownership-verified</b> on Wellknown</li><li>Registry-wide scan (slide 02)</li></ul></div>
+  <div class="grid g3" style="margin-top:48px">
+    <div class="card t-blue"><h3>Identity, not name</h3><ul><li>A registry record counts only if it ships the same npm package or serves the same endpoint</li><li>Look-alikes stay info-only "weak matches" (live data: 18 → 12 true paths)</li></ul></div>
+    <div class="card t-gate"><h3>What was observed</h3><ul><li>Live <span class="mono">tools/list</span> with readOnly / destructive annotations</li><li>OAuth scopes the endpoint advertises (<span class="mono">slack:write</span> → sink)</li><li>Hidden-text scan → tool-poisoning signal</li></ul></div>
+    <div class="card t-safe"><h3>Closing the loop</h3><ul><li>Live replacements via <span class="mono">resolve</span>, each re-analyzed in your stack: offered only if the risk really drops</li><li>Registry-wide scan (slide 02)</li></ul></div>
   </div>
-  <div class="footer"><span>search · resolve · agents/{id} · agents/{id}/tools · claims</span><span>7-min TTL cache · 120 req/min keyed</span></div>
+  <p class="label" style="margin-top:44px">Verified in production</p>
+  <div class="verified" style="margin-top:16px">
+    <div class="card">
+      <h3>Safer swaps, re-analyzed before they are offered</h3>
+      <div class="vrow"><span class="srv">github</span><span><b class="safe">verified swap</b> · <span class="ink">12 → 8 paths</span> · risk <span class="ink">89 → 83</span></span></div>
+      <div class="vrow"><span class="srv">slack</span><span><b class="ink">0 verified swaps</b> · honest empty state, no risky suggestion</span></div>
+    </div>
+    <div class="card">
+      <h3 style="display:flex; align-items:center; gap:18px">BlastRadius on Wellknown <span class="badge">LIVE · OWNERSHIP VERIFIED</span></h3>
+      <div class="vrow"><span class="mono ink">wellknown.network/agents/blastradius</span></div>
+      <div class="vrow"><span class="mono">search · resolve · agents/{id} · tools · claims</span></div>
+    </div>
+  </div>
+  <div class="footer"><span>Every Wellknown fact is labeled wellknown_live or local_catalog_fallback</span><span>7-min TTL cache · 120 req/min keyed</span></div>
 </section>
 
 <!-- 9. Everywhere -->
 <section class="slide">
   <p class="eyebrow"><b>08</b> · Where it runs</p>
   <h2>In the browser, in the agent, in CI</h2>
-  <div class="grid g4">
-    <div class="card"><h3>Web Workbench</h3><p>Attack graph, evidence inspector, live sandbox proof, one-click exports. Next.js 15 on Vercel.</p></div>
-    <div class="card"><h3>Remote MCP server</h3><p>4 tools, an audit prompt and a registry resource over Streamable HTTP.</p></div>
-    <div class="card"><h3>Claude Code plugin</h3><p>Audit skill, MCP-config reviewer agent, flow-guard hooks. Passes <span class="mono">claude plugin validate</span>.</p></div>
-    <div class="card"><h3>CI gate</h3><p>GitHub Action redacts env values, scores the PR's MCP config, fails on a lethal regression.</p></div>
+  <div class="runs">
+    <div class="browser">
+      <div class="chrome"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="addr">blastradius-beta.vercel.app</span></div>
+      <img src="workbench-shot.png" alt="BlastRadius Web Workbench: Engineering Copilot stack, risk 89 critical, 12 lethal chains, 2 min-cut gates" />
+    </div>
+    <div class="surfaces">
+      <div class="card t-blue"><h3>Web Workbench</h3><p>Attack graph, evidence inspector, live sandbox proof, one-click exports. Next.js 15 on Vercel.</p></div>
+      <div class="card t-gate"><h3>Remote MCP server</h3><p>4 tools, an audit prompt and a registry resource over Streamable HTTP at <span class="mono">/api/mcp</span>.</p></div>
+      <div class="card t-leak"><h3>Claude Code plugin</h3><p>Audit skill, MCP-config reviewer agent, flow-guard hooks. Passes <span class="mono">claude plugin validate</span>.</p></div>
+      <div class="card t-safe"><h3>CI gate</h3><p>GitHub Action redacts env &amp; header secrets, scores the PR's MCP config, fails on a lethal regression.</p></div>
+    </div>
   </div>
-<pre style="margin-top:44px">$ claude mcp add --transport http blastradius https://blastradius-beta.vercel.app/api/mcp
-<span class="k">tools:</span> analyze_mcp_stack · compute_min_cut_policy · simulate_blast_radius · find_safer_mcp_alternatives
-<span class="k">plugin:</span> claude plugin install blastradius --marketplace Aspart7/blastradius-mcp</pre>
+<pre class="cli">$ claude mcp add --transport http blastradius https://blastradius-beta.vercel.app/api/mcp
+$ <span class="k">claude plugin install</span> blastradius --marketplace Aspart7/blastradius-mcp</pre>
   <div class="footer"><span>Every result carries its provenance: *_live vs *_fallback</span><span>BlastRadius</span></div>
 </section>
 
 <!-- 10. Business -->
 <section class="slide">
-  <p class="eyebrow"><b>09</b> · Business value</p>
+  <p class="eyebrow"><b>09</b> · Business value &amp; why we win</p>
   <h2>Every company adopting agents needs this review</h2>
-  <div class="grid g3">
-    <div class="card"><h3>Who</h3><ul><li>Platform &amp; security teams rolling out Claude Code, Cursor and internal agents</li><li>MCP server publishers proving their server is safe to combine</li></ul></div>
-    <div class="card"><h3>Model</h3><ul><li><b style="color:var(--ink)">Free:</b> remote MCP + Workbench</li><li><b style="color:var(--ink)">Team:</b> CI gate, org policy registry, signed receipts</li><li><b style="color:var(--ink)">Enterprise:</b> continuous re-scan when a server's observed tool surface changes</li></ul></div>
-    <div class="card"><h3>Why now</h3><ul><li>Tens of thousands of live MCP servers indexed on Wellknown alone</li><li>Agents get write access to real systems; reviewers need minimal, provable gates</li></ul></div>
-  </div>
-  <div class="grid g3" style="margin-top:36px">
-    <div class="card"><h3 class="safe">Next</h3><p>Flow guard for Cursor and the Agent SDK · per-argument policies (e.g. allow Slack only to #internal) · signed attestations for registries.</p></div>
-    <div class="card"><h3 class="gate">Moat</h3><p>Exact min-cut over composition + observed registry facts + runtime flow enforcement + sandbox proof: one loop, not four tools.</p></div>
-    <div class="card"><h3 class="blue">Distribution</h3><p>Ships as an MCP server, a Claude Code plugin and a GitHub Action: one command for the teams that need it.</p></div>
+  <table class="vs">
+    <tr><th>Capability</th><th>Single-server scanners</th><th>Static "ask on every call"</th><th>BlastRadius</th></tr>
+    <tr><td><b>Cross-server Lethal Trifecta</b></td><td class="no">✗<small>one server at a time</small></td><td class="no">✗</td><td class="yes">✓</td></tr>
+    <tr><td><b>Exact Min-Cut oversight</b></td><td class="no">✗</td><td class="part">⚠<small>asks on all 11 tools</small></td><td class="yes">✓<small>3 ask rules</small></td></tr>
+    <tr><td><b>Flow-aware Claude Code plugin</b></td><td class="no">✗</td><td class="no">✗<small>no session state</small></td><td class="yes">✓</td></tr>
+    <tr><td><b>Live sandbox proof (0 bytes)</b></td><td class="no">✗</td><td class="no">✗</td><td class="yes">✓</td></tr>
+    <tr><td><b>Verified registry swap</b></td><td class="part">⚠<small>flags only</small></td><td class="no">✗</td><td class="yes">✓</td></tr>
+  </table>
+  <div class="grid g3 biz" style="margin-top:36px">
+    <div class="card t-blue"><h3>Who &amp; why now</h3><ul><li>Platform &amp; security teams rolling out Claude Code, Cursor and internal agents</li><li>Tens of thousands of live MCP servers on Wellknown; agents now write to real systems</li></ul></div>
+    <div class="card t-gate"><h3>Pricing</h3><ul><li><b class="ink">Free:</b> remote MCP + Workbench</li><li><b class="ink">Team:</b> CI gate, org policy registry, signed receipts</li><li><b class="ink">Enterprise:</b> re-scan when a server's tool surface changes</li></ul></div>
+    <div class="card t-safe"><h3>Moat &amp; distribution</h3><ul><li>Min-cut over composition + observed facts + runtime guard + sandbox proof: one loop</li><li>Ships as an MCP server, a Claude Code plugin and a GitHub Action</li></ul></div>
   </div>
   <div class="footer"><span>BlastRadius</span><span>Business Value</span></div>
 </section>
@@ -270,14 +422,15 @@ exactly this outbound call.
 <section class="slide">
   <p class="eyebrow"><b>10</b> · Built in 48 hours, verified live</p>
   <h2>Find the chain. Cut it with the fewest human decisions. <span class="safe">Enforce it where the agent runs.</span></h2>
-  <table>
+  <table class="checks" style="margin-top:48px">
     <tr><th>Check</th><th>Result</th></tr>
     <tr><td>Production smoke test</td><td><b>13 / 13</b> — Wellknown authenticated, Sandcovery live, Gemini live</td></tr>
-    <tr><td>Tests &amp; CI</td><td><b>135+ tests</b> (incl. the guard hook run end to end and the demo MCP servers over stdio), GitHub Actions on every push, dogfood gate against the live deployment</td></tr>
+    <tr><td>Tests &amp; CI</td><td><b>136 tests, 0 ESLint warnings</b> (incl. the guard hook end to end and the demo MCP servers over stdio), GitHub Actions on every push, dogfood gate against the live deployment</td></tr>
+    <tr><td>Claude Code plugin</td><td>Passes <b class="mono" style="font-size:0.9em">claude plugin validate</b> with <b>0 warnings</b></td></tr>
     <tr><td>Honest provenance</td><td><b>Every adapter</b> labels live vs fallback; fallbacks are never shown as live</td></tr>
     <tr><td>Security</td><td>Allowlisted origins only (no SSRF) · 64 KB / 30-server caps · secrets stripped at parse</td></tr>
   </table>
-  <div style="margin-top:56px">
+  <div class="pills" style="margin-top:56px">
     <span class="pill safe" style="border-color:#10b98166">blastradius-beta.vercel.app</span>
     <span class="pill blue" style="border-color:#38bdf866">github.com/Aspart7/blastradius-mcp</span>
     <span class="pill gate" style="border-color:#f59e0b66">wellknown.network/agents/blastradius</span>

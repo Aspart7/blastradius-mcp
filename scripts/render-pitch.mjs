@@ -2,7 +2,7 @@
 // Registry numbers come from src/data/registry-insights.json (produced by `npm run scan:registry`).
 // Usage: node scripts/render-pitch.mjs
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -33,7 +33,7 @@ const tokens = {
   ROLE_S: pct(insights.evidence.roleShare.exfiltration_sink),
   OBS_STACKS: pct(insights.observed.lethalFourServerStacks),
   AUTH_BOUNDARY: pct(insights.surface.authBoundaryOrUnobserved),
-  SAMPLING: `${insights.source.sampleSize} of ${insights.source.populationSize.toLocaleString("en-US")} live remote MCP servers, seeded random pages`,
+  SAMPLING: `${insights.source.sampleSize} of ${insights.source.populationSize.toLocaleString("en-US")} live remote MCP servers, random pages`,
   SCAN_DATE: insights.generatedAt.slice(0, 10),
 };
 
@@ -44,12 +44,21 @@ if (leftover) throw new Error(`Unfilled tokens: ${leftover.join(", ")}`);
 writeFileSync(resolve(pitch, "deck.html"), html);
 
 const common = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check"];
+// The deck loads local files (cover-render.webp, workbench-shot.png, the Bahnschrift font) from docs/pitch and disk.
+const pdfPath = resolve(pitch, "BlastRadius-pitch-deck.pdf");
+const pdfBefore = existsSync(pdfPath) ? statSync(pdfPath).mtimeMs : 0;
 execFileSync(browser, [
   ...common,
+  "--allow-file-access-from-files",
+  "--virtual-time-budget=5000",
   "--no-pdf-header-footer",
-  `--print-to-pdf=${resolve(pitch, "BlastRadius-pitch-deck.pdf")}`,
+  `--print-to-pdf=${pdfPath}`,
   pathToFileURL(resolve(pitch, "deck.html")).href,
 ]);
+// Chrome exits 0 even when it cannot overwrite the file (for example while a PDF viewer holds it open).
+if (!existsSync(pdfPath) || statSync(pdfPath).mtimeMs <= pdfBefore) {
+  throw new Error(`${pdfPath} was not rewritten. Close any program that has it open and run again.`);
+}
 // Covers load the Bahnschrift variable font (width axis) and the 3D render from disk.
 const covers = [
   ["cover.html", "BlastRadius-cover-16x9.png"],
