@@ -1,7 +1,7 @@
 "use client";
 
 import { Plug } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AttackGraph } from "@/components/AttackGraph";
 import { ConnectMcpModal } from "@/components/ConnectMcpModal";
 import { ControlPanel } from "@/components/ControlPanel";
@@ -47,54 +47,102 @@ function slugStackId(raw: string): string {
 
 function BrandMark() {
   return (
-    <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden>
-      <circle cx="16" cy="16" r="14.5" fill="none" stroke="#f43f5e" strokeOpacity="0.35" />
-      <circle cx="16" cy="16" r="9.5" fill="none" stroke="#f59e0b" strokeOpacity="0.55" strokeDasharray="3 2.5" />
-      <circle cx="16" cy="16" r="4.2" fill="#f43f5e" />
-      <path d="M16 1.5 V7 M16 25 V30.5 M1.5 16 H7 M25 16 H30.5" stroke="#e6ebf5" strokeOpacity="0.5" strokeWidth="1.2" />
+    <svg viewBox="0 0 32 32" className="size-8 shrink-0" aria-hidden="true">
+      <defs>
+        <radialGradient id="brand-core" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#ffd1da" />
+          <stop offset="45%" stopColor="#f43f5e" />
+          <stop offset="100%" stopColor="#f43f5e" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="16" cy="16" r="14.5" fill="none" stroke="#10b981" strokeOpacity="0.55" strokeWidth="1.1" />
+      <circle cx="16" cy="16" r="10.5" fill="none" stroke="#f59e0b" strokeOpacity="0.7" strokeWidth="1.1" strokeDasharray="2.2 2.4" />
+      <circle cx="16" cy="16" r="6.5" fill="url(#brand-core)" />
+      <circle cx="16" cy="16" r="2.4" fill="#fff5f7" />
+      <path d="M1.5 16 H6.5" stroke="#38bdf8" strokeWidth="1.4" strokeLinecap="round" />
     </svg>
   );
 }
 
 type DotTone = "live" | "fallback" | "idle";
 
-function AdapterBadge({ name, value, tone, title }: { name: string; value: string; tone: DotTone; title: string }) {
-  const dot = tone === "live" ? "bg-safe" : tone === "fallback" ? "bg-gate" : "bg-ink-faint";
+const DOT_CLASS: Record<DotTone, string> = {
+  live: "bg-safe shadow-[0_0_6px_rgba(16,185,129,0.9)]",
+  fallback: "bg-gate",
+  idle: "bg-ink-faint",
+};
+
+interface AdapterStatus {
+  name: string;
+  value: string;
+  tone: DotTone;
+  title: string;
+}
+
+/** One segmented capsule for all three adapters: what actually ran on the last request. */
+function AdapterStatusCluster({ items }: { items: AdapterStatus[] }) {
   return (
-    <span
-      title={title}
-      className="inline-flex items-center gap-2 rounded-md border border-line bg-panel px-2.5 py-1.5 font-mono text-[11px]"
+    <ul
+      aria-label="Adapter provenance"
+      className="grid w-full grid-cols-3 overflow-hidden rounded-[10px] border border-line bg-rail shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:inline-flex sm:w-auto"
     >
-      <span className={`size-1.5 rounded-full ${dot} ${tone === "live" ? "shadow-[0_0_6px_#10b981]" : ""}`} />
-      <span className="text-ink-muted">{name}</span>
-      <span className="text-ink">{value}</span>
-    </span>
+      {items.map((item, index) => (
+        <li
+          key={item.name}
+          title={item.title}
+          className={`flex min-w-0 flex-col gap-0.5 px-2.5 py-1.5 sm:flex-row sm:items-center sm:gap-2 sm:px-3 ${
+            index > 0 ? "border-l border-line" : ""
+          }`}
+        >
+          <span className="flex items-center gap-1.5 text-[12px] font-medium text-ink">
+            <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${DOT_CLASS[item.tone]}`} />
+            {item.name}
+          </span>
+          <span className="truncate font-mono text-[10.5px] text-ink-muted sm:max-w-[150px]">{item.value}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
-function KpiCard({
+function TelemetryCell({
   label,
   children,
   footer,
-  accent,
+  meter,
 }: {
   label: string;
   children: React.ReactNode;
   footer: React.ReactNode;
-  accent: "leak" | "gate" | "safe" | "neutral";
+  meter?: { pct: number; color: string };
 }) {
-  const bar = { leak: "bg-leak", gate: "bg-gate", safe: "bg-safe", neutral: "bg-line-strong" }[accent];
   return (
-    <div className="panel relative flex min-w-0 flex-col gap-1 overflow-hidden p-3.5">
-      <span className={`absolute inset-x-0 top-0 h-0.5 ${bar}`} aria-hidden />
-      <p className="eyebrow">{label}</p>
-      <div className="flex items-baseline gap-2">{children}</div>
-      <div className="font-mono text-[11px] leading-snug text-ink-muted">{footer}</div>
+    <div className="relative flex min-w-0 flex-col justify-between gap-1 bg-panel px-4 pt-2.5 pb-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+      <p className="label">{label}</p>
+      <div className="flex min-w-0 items-baseline gap-2">{children}</div>
+      <div className="line-clamp-2 text-[12px] leading-snug text-ink-muted tabular-nums xl:truncate">{footer}</div>
+      {meter && (
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-white/[0.05]">
+          <span className="block h-full" style={{ width: `${meter.pct}%`, backgroundColor: meter.color }} />
+        </span>
+      )}
     </div>
   );
 }
 
-function KpiRow({ data, previous }: { data: AnalyzeResponse; previous: PreviousRun | null }) {
+const BIG = "font-[family-name:var(--font-display)] text-[32px] leading-none font-semibold tabular-nums";
+
+function Delta({ value, unit }: { value: number; unit: string }) {
+  const down = value < 0;
+  return (
+    <span className={down ? "text-emerald-400" : "text-rose-400"}>
+      {down ? "▼" : "▲"} {down ? "−" : "+"}
+      {Math.abs(value)} {unit}
+    </span>
+  );
+}
+
+function TelemetryBar({ data, previous }: { data: AnalyzeResponse; previous: PreviousRun | null }) {
   const { analysis, policy } = data;
   const { minCut } = analysis;
   const cross = analysis.attackPaths.filter((p) => p.kind === "cross_server_trifecta").length;
@@ -102,116 +150,118 @@ function KpiRow({ data, previous }: { data: AnalyzeResponse; previous: PreviousR
   const scoreDelta = previous ? analysis.blastRadiusScore - previous.score : 0;
   const pathDelta = previous ? analysis.totalAttackPaths - previous.paths : 0;
   const gates = minCut.checkpoints.length;
-  const toolLevel = toolLevelFriction(analysis);
+  const toolLevel = useMemo(() => toolLevelFriction(analysis), [analysis]);
+  const score = analysis.blastRadiusScore;
+  const scoreColor = score >= 60 ? "#f43f5e" : score >= 30 ? "#f59e0b" : "#10b981";
+  const safeAfter = policy.totalLethalPathsAfter === 0;
+  const gateNames = minCut.checkpoints.map((c) => c.serverName).join(", ");
 
   return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      <KpiCard
-        label="Blast Radius Score"
-        accent={analysis.blastRadiusScore >= 60 ? "leak" : analysis.blastRadiusScore >= 30 ? "gate" : "safe"}
+    <section
+      aria-label="Stack telemetry"
+      className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line xl:grid-cols-4"
+    >
+      <TelemetryCell
+        label="Blast radius score"
+        meter={{ pct: Math.max(2, Math.min(100, score)), color: scoreColor }}
         footer={
           previous && scoreDelta !== 0 ? (
-            <span className={scoreDelta < 0 ? "text-emerald-400" : "text-rose-400"}>
-              {scoreDelta < 0 ? "▼" : "▲"} {Math.abs(scoreDelta)} vs previous ({previous.score} {previous.grade})
-            </span>
+            <>
+              <Delta value={scoreDelta} unit="" /> from {previous.score} {previous.grade}
+            </>
           ) : (
-            <span>0 = isolated · 100 = full trifecta</span>
+            "0 is isolated, 100 is a full trifecta"
           )
         }
       >
-        <span className={`font-mono text-3xl font-semibold tabular-nums ${gradeTextClass(analysis.riskGrade)}`}>
-          {analysis.blastRadiusScore}
-        </span>
-        <span className="font-mono text-[12px] text-ink-faint">/100</span>
-        <span className={`ml-auto font-mono text-[12px] font-bold ${gradeTextClass(analysis.riskGrade)}`}>
+        <span className={`${BIG} ${gradeTextClass(analysis.riskGrade)}`}>{score}</span>
+        <span className="text-[13px] text-ink-faint">/100</span>
+        <span className={`ml-auto font-[family-name:var(--font-display)] text-[15px] font-bold tracking-wide ${gradeTextClass(analysis.riskGrade)}`}>
           {analysis.riskGrade}
         </span>
-      </KpiCard>
+      </TelemetryCell>
 
-      <KpiCard
-        label="Lethal Trifecta Paths"
-        accent={analysis.totalAttackPaths > 0 ? "leak" : "safe"}
+      <TelemetryCell
+        label="Lethal trifecta paths"
         footer={
           previous && pathDelta !== 0 ? (
-            <span className={pathDelta < 0 ? "text-emerald-400" : "text-rose-400"}>
-              {pathDelta < 0 ? "▼" : "▲"} {Math.abs(pathDelta)} vs previous ({previous.paths} chains)
-            </span>
+            <>
+              <Delta value={pathDelta} unit="chains" /> from {previous.paths}
+            </>
           ) : analysis.totalAttackPaths > 0 ? (
-            <span>
-              {cross} cross-server · {single} single-server{analysis.attackPathsTruncated ? " (top shown)" : ""}
-            </span>
+            <>
+              {cross} cross-server, {single} single-server{analysis.attackPathsTruncated ? " (top shown)" : ""}
+            </>
           ) : (
-            <span>no complete Untrusted → Private → Sink chain</span>
+            "No complete untrusted → private → sink chain"
           )
         }
       >
-        <span className={`font-mono text-3xl font-semibold tabular-nums ${analysis.totalAttackPaths > 0 ? "text-rose-400" : "text-emerald-400"}`}>
+        <span className={`${BIG} ${analysis.totalAttackPaths > 0 ? "text-rose-400" : "text-emerald-400"}`}>
           {analysis.totalAttackPaths}
         </span>
-        <span className="font-mono text-[12px] text-ink-faint">chains</span>
-      </KpiCard>
+        <span className="text-[13px] text-ink-faint">chains</span>
+      </TelemetryCell>
 
-      <KpiCard
-        label="Min-Cut Human Gates"
-        accent={gates > 0 ? "gate" : "safe"}
+      <TelemetryCell
+        label="Min-Cut human gates"
         footer={
-          gates > 0 ? (
-            toolLevel ? (
-              <span title="Claude Code permissions.ask rules generated from the Min-Cut, vs asking on every tool">
-                {toolLevel.asked} of {toolLevel.total} tools ask ·{" "}
-                <span className="text-amber-300">{toolLevel.reductionPct}% fewer prompts</span>
-              </span>
-            ) : (
-              <span>
-                vs {minCut.naivePromptCount} naive prompts ·{" "}
-                <span className="text-amber-300">{minCut.frictionReductionPct}% less alert fatigue</span>
-              </span>
-            )
+          gates === 0 ? (
+            "No gate required"
+          ) : toolLevel ? (
+            <span title="Claude Code permissions.ask rules generated from the Min-Cut, compared with asking on every tool">
+              {toolLevel.asked} of {toolLevel.total} tools ask ·{" "}
+              <span className="text-amber-300">{toolLevel.reductionPct}% fewer prompts</span>
+            </span>
           ) : (
-            <span>no gate required</span>
+            <>
+              vs {minCut.naivePromptCount} naive prompts ·{" "}
+              <span className="text-amber-300">{minCut.frictionReductionPct}% less alert fatigue</span>
+            </>
           )
         }
       >
-        <span className="font-mono text-3xl font-semibold tabular-nums text-amber-300">{gates}</span>
-        <span className="truncate font-mono text-[12px] text-ink-faint" title={minCut.checkpoints.map((c) => c.serverName).join(", ")}>
-          {gates > 0 ? minCut.checkpoints.map((c) => c.serverName).join(", ") : "gates"}
+        <span className={`${BIG} text-amber-300`}>{gates}</span>
+        <span translate="no" className="min-w-0 truncate font-mono text-[12px] text-ink-muted" title={gateNames}>
+          {gates > 0 ? gateNames : "gates"}
         </span>
-      </KpiCard>
+      </TelemetryCell>
 
-      <KpiCard
-        label="Post-Policy Posture"
-        accent={policy.totalLethalPathsAfter === 0 ? "safe" : "leak"}
-        footer={
-          <span>
-            {minCut.coveragePct}% of chains severed · algo {minCut.algorithm}
-          </span>
-        }
+      <TelemetryCell
+        label="Post-policy posture"
+        footer={<span title={`Solver: ${minCut.algorithm}`}>{minCut.coveragePct}% of chains severed by the Min-Cut</span>}
       >
-        <span className={`font-mono text-2xl font-semibold ${policy.totalLethalPathsAfter === 0 ? "text-emerald-400" : "text-rose-400"}`}>
+        <span
+          className={`font-[family-name:var(--font-display)] text-[26px] leading-none font-semibold tracking-wide ${
+            safeAfter ? "text-emerald-400" : "text-rose-400"
+          }`}
+        >
           {policy.riskGradeAfter}
         </span>
-        <span className="font-mono text-[12px] text-ink-muted">· {policy.totalLethalPathsAfter} active chains</span>
-      </KpiCard>
-    </div>
+        <span className="text-[13px] text-ink-muted tabular-nums">· {policy.totalLethalPathsAfter} active chains</span>
+      </TelemetryCell>
+    </section>
   );
 }
 
 function CommandCenterSkeleton() {
   return (
     <div className="flex flex-col gap-4" aria-busy="true">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid h-[82px] grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="panel h-[104px] animate-pulse" />
+          <div key={i} className="animate-pulse bg-panel" />
         ))}
       </div>
-      <div className="panel flex h-[420px] items-center justify-center gap-2 font-mono text-[12px] text-ink-muted">
-        <Spinner /> enriching via Wellknown · enumerating Lethal Trifecta paths · solving Min-Cut…
+      <div className="surface-stage flex h-[480px] items-center justify-center gap-2.5 px-6 text-center text-[13px] text-ink-muted">
+        <Spinner className="text-probe" /> Enriching servers via Wellknown, enumerating Lethal Trifecta paths and solving
+        the Min-Cut…
       </div>
     </div>
   );
 }
 
 /* ----------------------------------------------------------------------------------------------- */
+
 
 export function Workbench({
   presets,
@@ -432,18 +482,40 @@ export function Workbench({
 
   const closeConnect = useCallback(() => setConnectOpen(false), []);
 
+  // Linear-style shortcuts: B / A flip the policy view, Escape clears the inspected node.
+  const hasData = data !== null;
+  useEffect(() => {
+    if (!hasData || connectOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      ) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (key === "b") setMode("before");
+      else if (key === "a") setMode("after");
+      else if (key === "escape") setSelectedServerId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [hasData, connectOpen]);
+
   /* Adapter badges reflect what actually happened on the last run, not just configuration. */
   const enrichedCount = data?.analysis.servers.filter((s) => s.wellknown?.dataSource === "wellknown_live").length ?? 0;
   const wkBadge: { value: string; tone: DotTone } = !data
     ? { value: capabilities.wellknown.mode, tone: "idle" }
     : enrichedCount > 0
-      ? { value: `live · ${enrichedCount} enriched`, tone: "live" }
+      ? { value: `live, ${enrichedCount} enriched`, tone: "live" }
       : data.saferAlternatives.some((g) => g.dataSource === "wellknown_live")
-        ? { value: "live · resolve", tone: "live" }
+        ? { value: "live, resolve", tone: "live" }
         : { value: "fallback", tone: "fallback" };
   const sandBadge: { value: string; tone: DotTone } = sim
     ? sim.receipt.executionMode === "sandcovery_live"
-      ? { value: "live · teardown ✓", tone: "live" }
+      ? { value: "live, teardown ✓", tone: "live" }
       : { value: "deterministic fallback", tone: "fallback" }
     : capabilities.sandcovery.configured
       ? { value: "ready", tone: "live" }
@@ -453,57 +525,74 @@ export function Workbench({
     narrativeMode === "gemini_live"
       ? { value: "live", tone: "live" }
       : {
-          value: data?.narrative?.fallbackReason ? `template · ${data.narrative.fallbackReason}` : "template",
+          value: data?.narrative?.fallbackReason ? `template, ${data.narrative.fallbackReason}` : "template",
           tone: "fallback",
         };
+  const adapterItems: AdapterStatus[] = [
+    {
+      name: "Wellknown",
+      ...wkBadge,
+      title: `Wellknown: ${capabilities.wellknown.mode}, ${capabilities.wellknown.rateLimitPerMin} req/min`,
+    },
+    {
+      name: "Sandcovery",
+      ...sandBadge,
+      title: `Sandcovery: ${capabilities.sandcovery.sandboxSlug}, TTL ${capabilities.sandcovery.ttlSeconds}s`,
+    },
+    {
+      name: "Gemini",
+      ...geminiBadge,
+      title: `Gemini: ${capabilities.gemini.model}${data?.narrative?.fallbackReason ? `, fallback: ${data.narrative.fallbackReason}` : ""}`,
+    },
+  ];
 
   const selectedServer = data?.analysis.servers.find((s) => s.id === selectedServerId) ?? null;
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col gap-4 overflow-x-clip px-4 py-4 lg:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <div className="flex items-center gap-3">
+    <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col gap-3.5 overflow-x-clip px-4 pt-2.5 pb-4 lg:px-6">
+      <a
+        href="#main-workbench"
+        className="sr-only rounded-md bg-panel-raised px-3 py-2 text-[13px] font-medium text-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+      >
+        Skip to workbench
+      </a>
+
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-b border-line pb-2.5">
+        <div className="flex min-w-0 items-center gap-3">
           <BrandMark />
-          <div>
-            <h1 className="text-[17px] leading-tight font-semibold tracking-tight text-ink">
-              Blast<span className="text-rose-400">Radius</span>
+          <div className="min-w-0">
+            <h1
+              translate="no"
+              className="font-[family-name:var(--font-display)] text-[22px] leading-none font-semibold tracking-[0.01em] text-ink"
+            >
+              Blast<span className="text-[#f43f5e]">Radius</span>
             </h1>
-            <p className="font-mono text-[10.5px] tracking-wide text-ink-faint">
-              COMPOSITIONAL MULTI-MCP ATTACK SIMULATOR · MIN-CUT HUMAN OVERSIGHT
+            <p className="mt-1 text-[12.5px] leading-tight text-ink-muted sm:truncate">
+              Compositional multi-MCP attack simulator &amp; Min-Cut oversight
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AdapterBadge
-            name="Wellknown"
-            value={wkBadge.value}
-            tone={wkBadge.tone}
-            title={`${capabilities.wellknown.mode} · ${capabilities.wellknown.rateLimitPerMin} req/min`}
-          />
-          <AdapterBadge
-            name="Sandcovery"
-            value={sandBadge.value}
-            tone={sandBadge.tone}
-            title={`${capabilities.sandcovery.sandboxSlug} · TTL ${capabilities.sandcovery.ttlSeconds}s`}
-          />
-          <AdapterBadge
-            name="Gemini"
-            value={geminiBadge.value}
-            tone={geminiBadge.tone}
-            title={`${capabilities.gemini.model}${data?.narrative?.fallbackReason ? ` · fallback: ${data.narrative.fallbackReason}` : ""}`}
-          />
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <AdapterStatusCluster items={adapterItems} />
           <button
             type="button"
             onClick={() => setConnectOpen(true)}
-            className="inline-flex items-center gap-2 rounded-md border border-safe/50 bg-safe/10 px-3 py-1.5 text-[12.5px] font-semibold text-emerald-200 transition hover:bg-safe/20"
+            className="surface-specular inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-safe/45 bg-[linear-gradient(180deg,rgba(16,185,129,0.16),rgba(16,185,129,0.06))] px-3 text-[13px] font-semibold text-emerald-100 transition-colors hover:border-safe/70 hover:bg-safe/20"
           >
-            <Plug className="size-4" />
-            Connect MCP <code className="font-mono text-[11px] text-emerald-300/80">/api/mcp</code>
+            <Plug aria-hidden="true" className="size-4 text-emerald-300" />
+            Connect MCP
+            <code translate="no" className="rounded-[5px] border border-safe/30 bg-black/30 px-1.5 py-px font-mono text-[11px] text-emerald-300">
+              /api/mcp
+            </code>
           </button>
         </div>
       </header>
 
-      <main className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
+      <main
+        id="main-workbench"
+        tabIndex={-1}
+        className="grid flex-1 grid-cols-1 gap-4 focus:outline-none lg:grid-cols-[340px_minmax(0,1fr)] xl:grid-cols-[372px_minmax(0,1fr)]"
+      >
         <ControlPanel
           presets={presets}
           activePresetId={activePresetId}
@@ -523,7 +612,7 @@ export function Workbench({
         <div className="flex min-w-0 flex-col gap-4">
           {!data ? (
             analyzeError ? (
-              <div className="panel flex h-64 items-center justify-center px-6 text-center font-mono text-[12px] text-rose-300">
+              <div role="alert" className="surface-stage flex h-64 items-center justify-center px-6 text-center text-[13px] text-rose-300">
                 {analyzeError}
               </div>
             ) : (
@@ -531,16 +620,18 @@ export function Workbench({
             )
           ) : (
             <>
-              <KpiRow data={data} previous={previous} />
+              <TelemetryBar data={data} previous={previous} />
 
-              <section className="panel flex flex-col gap-3 p-4">
+              <section aria-labelledby="graph-title" className="surface-stage flex flex-col gap-3 p-3.5">
                 <SectionTitle
-                  index="A"
+                  id="graph-title"
                   title="Compositional Attack Graph"
                   aside={
                     <div className="flex items-center gap-2">
                       {analyzing && <Spinner className="text-amber-300" />}
-                      <Pill>{data.analysis.stackId}</Pill>
+                      <Pill>
+                        <span translate="no">{data.analysis.stackId}</span>
+                      </Pill>
                       <Pill>{data.analysis.servers.length} servers</Pill>
                     </div>
                   }
@@ -579,9 +670,12 @@ export function Workbench({
         </div>
       </main>
 
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 font-mono text-[10.5px] text-ink-faint">
-        <span>Every result carries its provenance: *_live vs *_fallback — nothing simulated is shown as live.</span>
-        <span>Agent Stack 48 · Track 02 · Wellknown · Sandcovery · Human+AI Trust</span>
+      <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-3 text-[12px] text-ink-faint">
+        <span>
+          Every result carries its provenance, <span className="font-mono text-[11px]">*_live</span> or fallback. Nothing
+          simulated is shown as live.
+        </span>
+        <span>Built for Agent Stack 48, Track 02, with Wellknown and Sandcovery.</span>
       </footer>
 
       <ConnectMcpModal open={connectOpen} onClose={closeConnect} />

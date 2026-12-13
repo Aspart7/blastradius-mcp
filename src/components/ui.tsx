@@ -11,7 +11,7 @@ const TONE_CLASSES: Record<Tone, string> = {
   gate: "border-gate/40 bg-gate/10 text-amber-300",
   safe: "border-safe/40 bg-safe/10 text-emerald-300",
   probe: "border-probe/40 bg-probe/10 text-sky-300",
-  neutral: "border-line-strong bg-panel-raised text-ink-muted",
+  neutral: "border-line-strong bg-white/[0.03] text-ink-muted",
 };
 
 export function Pill({
@@ -28,7 +28,7 @@ export function Pill({
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10.5px] font-medium tracking-wide uppercase ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-[5px] border px-1.5 py-px font-mono text-[10.5px] leading-[16px] font-medium whitespace-nowrap ${TONE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>
@@ -55,7 +55,7 @@ export function gradeTextClass(grade: RiskGrade): string {
 export function Spinner({ className = "" }: { className?: string }) {
   return (
     <span
-      aria-hidden
+      aria-hidden="true"
       className={`inline-block size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent ${className}`}
     />
   );
@@ -97,10 +97,10 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
           timer.current = setTimeout(() => setCopied(false), 1600);
         }
       }}
-      className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-panel-raised px-2.5 py-1 font-mono text-[11px] text-ink transition hover:border-ink-faint"
+      className="surface-specular inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-panel-raised px-2.5 py-1 text-[11.5px] font-medium text-ink transition-colors hover:border-white/25 hover:bg-[#18213a]"
     >
-      {copied ? <Check className="size-3.5 text-emerald-400" /> : <Copy className="size-3.5" />}
-      {copied ? "Copied" : label}
+      {copied ? <Check aria-hidden="true" className="size-3.5 text-emerald-400" /> : <Copy aria-hidden="true" className="size-3.5" />}
+      <span aria-live="polite">{copied ? "Copied" : label}</span>
     </button>
   );
 }
@@ -122,29 +122,33 @@ export function DownloadButton({ filename, data }: { filename: string; data: unk
     <button
       type="button"
       onClick={() => downloadJson(filename, data)}
-      className="inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-panel-raised px-2.5 py-1 font-mono text-[11px] text-ink transition hover:border-ink-faint"
+      className="surface-specular inline-flex items-center gap-1.5 rounded-md border border-line-strong bg-panel-raised px-2.5 py-1 text-[11.5px] font-medium text-ink transition-colors hover:border-white/25 hover:bg-[#18213a]"
     >
-      <Download className="size-3.5" />
-      .json
+      <Download aria-hidden="true" className="size-3.5" />
+      <span className="font-mono">.json</span>
     </button>
   );
 }
 
 export function SectionTitle({
-  index,
   title,
+  description,
   aside,
+  id,
 }: {
-  index: string;
   title: string;
+  description?: ReactNode;
   aside?: ReactNode;
+  id?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="flex items-baseline gap-2 text-[13px] font-semibold tracking-wide text-ink">
-        <span className="font-mono text-[10.5px] text-ink-faint">{index}</span>
-        {title}
-      </h2>
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0">
+        <h2 id={id} className="text-[14px] leading-tight font-semibold text-ink">
+          {title}
+        </h2>
+        {description && <p className="mt-0.5 text-[12.5px] leading-snug text-ink-muted">{description}</p>}
+      </div>
       {aside}
     </div>
   );

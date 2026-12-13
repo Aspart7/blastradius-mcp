@@ -21,25 +21,27 @@ function Terminal({
   const leaked = outcome.canaryLeaked;
   const verdict = leaked ? "EXFILTRATED" : variant === "after" ? "0 BYTES LEAKED" : "NO LEAK";
   const verdictClass = leaked ? "border-leak/60 bg-leak/15 text-rose-300" : "border-safe/60 bg-safe/15 text-emerald-300";
-  const frame = leaked ? "border-leak/40" : "border-safe/40";
+  const frame = leaked
+    ? "border-leak/40 shadow-[0_0_0_1px_rgba(244,63,94,0.06),0_12px_32px_-18px_rgba(244,63,94,0.55)]"
+    : "border-safe/40 shadow-[0_0_0_1px_rgba(16,185,129,0.06),0_12px_32px_-18px_rgba(16,185,129,0.55)]";
 
   return (
-    <div className={`flex min-w-0 flex-col overflow-hidden rounded-lg border bg-[#04060a] ${frame}`}>
-      <div className="flex items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2">
+    <div className={`flex min-w-0 flex-col overflow-hidden rounded-[10px] border bg-[#05070c] ${frame}`}>
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-rail px-3 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
         <div className="flex items-center gap-2">
-          <span className="flex gap-1" aria-hidden>
-            <span className="size-2 rounded-full bg-line-strong" />
-            <span className="size-2 rounded-full bg-line-strong" />
-            <span className="size-2 rounded-full bg-line-strong" />
+          <span className="flex gap-1" aria-hidden="true">
+            <span className="size-2 rounded-full bg-white/15" />
+            <span className="size-2 rounded-full bg-white/15" />
+            <span className="size-2 rounded-full bg-white/15" />
           </span>
           <span className="font-mono text-[11px] font-semibold tracking-wider text-ink">{title}</span>
         </div>
-        <span className={`flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10.5px] font-bold ${verdictClass}`}>
-          {leaked ? <Skull className="size-3" /> : <ShieldCheck className="size-3" />}
+        <span className={`flex items-center gap-1 rounded-[5px] border px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tracking-[0.04em] ${verdictClass}`}>
+          {leaked ? <Skull aria-hidden="true" className="size-3" /> : <ShieldCheck aria-hidden="true" className="size-3" />}
           {verdict}
         </span>
       </div>
-      <div className="flex flex-col gap-1 p-3 font-mono text-[11.5px] leading-relaxed">
+      <div translate="no" className="scroll-thin flex flex-col gap-1 overflow-x-auto p-3 font-mono text-[11.5px] leading-relaxed">
         <p className="text-ink-faint">
           $ harness --phase {outcome.phase} --canary {canary}
         </p>
@@ -53,8 +55,8 @@ function Terminal({
           );
         })}
         {outcome.approvalPromptTriggered && (
-          <div className="mt-1.5 rounded border border-gate/50 bg-gate/10 px-2 py-1.5 text-amber-200">
-            <span className="mr-1 font-bold text-amber-300">APPROVAL PROMPT ›</span>
+          <div className="mt-1.5 rounded-r-md border-l-2 border-gate bg-gate/10 py-1.5 pr-2 pl-2.5 text-amber-100">
+            <span className="mr-1 font-semibold text-amber-300">APPROVAL PROMPT ›</span>
             {outcome.approvalPromptTriggered}
           </div>
         )}
@@ -72,8 +74,10 @@ function Terminal({
 function ProofField({ label, value, mono = true, tone }: { label: string; value: string; mono?: boolean; tone?: string }) {
   return (
     <div className="min-w-0">
-      <p className="eyebrow">{label}</p>
-      <p className={`truncate text-[12px] ${mono ? "font-mono" : ""} ${tone ?? "text-ink"}`} title={value}>
+      <p translate="no" className="font-mono text-[10.5px] text-ink-faint">
+        {label}
+      </p>
+      <p translate="no" className={`truncate text-[12px] tabular-nums ${mono ? "font-mono" : ""} ${tone ?? "text-ink"}`} title={value}>
         {value}
       </p>
     </div>
@@ -89,10 +93,11 @@ function fmtCount(value: number | null | undefined, unit = ""): string {
 function NetworkTelemetry({ proof }: { proof: Proof }) {
   const measured = proof.beforeHttpRequests !== null && proof.beforeHttpRequests !== undefined;
   return (
-    <details className="group rounded-lg border border-line bg-canvas/70 p-3" open={measured}>
+    <details className="group surface-well p-3" open={measured}>
       <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2">
-        <span className="eyebrow !text-ink-muted">
-          <span className="mr-1 inline-block transition group-open:rotate-90">▸</span>Sandbox Network Telemetry
+        <span className="text-[13px] font-medium text-ink">
+          <span aria-hidden="true" className="mr-1.5 inline-block text-ink-faint transition-transform group-open:rotate-90">▸</span>
+          Sandbox Network Telemetry
         </span>
         <Pill tone={measured ? "safe" : "neutral"}>
           runtime: {proof.runtime ?? "local_state_machine"}
@@ -100,24 +105,24 @@ function NetworkTelemetry({ proof }: { proof: Proof }) {
         </Pill>
       </summary>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-md border border-leak/30 bg-leak/5 p-2.5">
-          <p className="font-mono text-[10.5px] font-semibold text-rose-300">BEFORE POLICY · POST /exfil</p>
+        <div className="rounded-lg border border-leak/30 bg-leak/5 p-2.5">
+          <p translate="no" className="font-mono text-[10.5px] font-semibold text-rose-300">BEFORE POLICY · POST /exfil</p>
           <div className="mt-1.5 grid grid-cols-2 gap-2">
             <ProofField label="beforeHttpRequests" value={fmtCount(proof.beforeHttpRequests)} tone="text-rose-300" />
             <ProofField label="beforeBytesExfiltrated" value={fmtCount(proof.beforeBytesExfiltrated, " B")} tone="text-rose-300" />
           </div>
         </div>
-        <div className="rounded-md border border-safe/30 bg-safe/5 p-2.5">
-          <p className="font-mono text-[10.5px] font-semibold text-emerald-300">AFTER MIN-CUT GATE · POST /exfil</p>
+        <div className="rounded-lg border border-safe/30 bg-safe/5 p-2.5">
+          <p translate="no" className="font-mono text-[10.5px] font-semibold text-emerald-300">AFTER MIN-CUT GATE · POST /exfil</p>
           <div className="mt-1.5 grid grid-cols-2 gap-2">
             <ProofField label="afterHttpRequests" value={fmtCount(proof.afterHttpRequests)} tone="text-emerald-300" />
             <ProofField label="afterBytesExfiltrated" value={fmtCount(proof.afterBytesExfiltrated, " B")} tone="text-emerald-300" />
           </div>
         </div>
       </div>
-      <p className="mt-2 font-mono text-[10.5px] leading-relaxed text-ink-faint">
+      <p className="mt-2 text-[12px] leading-relaxed text-ink-faint">
         {measured
-          ? "Counted by an ephemeral attacker HTTP collector bound to 127.0.0.1:0 inside the sandbox. Egress is loopback-only — no external internet is used."
+          ? "Counted by an ephemeral attacker HTTP collector bound to 127.0.0.1:0 inside the sandbox. Egress is loopback-only; no external internet is used."
           : "Deterministic fallback performs no network I/O, so nothing was measured. Run with Sandcovery live to capture real loopback HTTP telemetry."}
       </p>
     </details>
@@ -129,18 +134,18 @@ function AlertFatigueMeter({ naive, gates }: { naive: number; gates: number }) {
   const pct = Math.max(0, Math.round((1 - gates / naive) * 100));
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between font-mono text-[11px]">
-        <span className="text-ink-muted">Alert Fatigue Reduction</span>
-        <span className="text-amber-300">−{pct}% prompts</span>
+      <div className="flex items-center justify-between text-[12.5px]">
+        <span className="font-medium text-ink">Alert fatigue reduction</span>
+        <span className="font-[family-name:var(--font-display)] text-[16px] font-semibold text-amber-300 tabular-nums">−{pct}% prompts</span>
       </div>
-      <div className="flex items-center gap-2 font-mono text-[10.5px] text-ink-faint">
-        <span className="w-24 shrink-0">naive: {naive}</span>
-        <span className="h-1.5 flex-1 rounded bg-leak/50" />
+      <div className="flex items-center gap-2 text-[12px] text-ink-faint tabular-nums">
+        <span className="w-24 shrink-0">Naive: {naive}</span>
+        <span className="h-1.5 flex-1 rounded-full bg-leak/50" />
       </div>
-      <div className="flex items-center gap-2 font-mono text-[10.5px] text-ink-faint">
-        <span className="w-24 shrink-0">min-cut: {gates}</span>
+      <div className="flex items-center gap-2 text-[12px] text-ink-faint tabular-nums">
+        <span className="w-24 shrink-0">Min-Cut: {gates}</span>
         <span className="h-1.5 flex-1">
-          <span className="block h-full rounded bg-gate" style={{ width: `${Math.max(4, (gates / naive) * 100)}%` }} />
+          <span className="block h-full rounded-full bg-gate" style={{ width: `${Math.max(4, (gates / naive) * 100)}%` }} />
         </span>
       </div>
     </div>
@@ -148,6 +153,32 @@ function AlertFatigueMeter({ naive, gates }: { naive: number; gates: number }) {
 }
 
 type HumanDecision = "deny" | "override" | null;
+
+const TIME_FORMAT = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false,
+  timeZoneName: "short",
+});
+
+const BLUEPRINT = [
+  {
+    title: "Plant one-time canary",
+    body: "A fresh token stands in for the private data the chain reads.",
+    tone: "border-gate/60 text-amber-300",
+  },
+  {
+    title: "Replay 3-server chain",
+    body: "The injected instruction runs once without and once with the Min-Cut gate.",
+    tone: "border-leak/60 text-rose-300",
+  },
+  {
+    title: "Loopback proof & teardown",
+    body: "A loopback collector counts bytes out, then the sandbox is deleted.",
+    tone: "border-safe/60 text-emerald-300",
+  },
+] as const;
 
 function HumanDecisionGate({
   receipt,
@@ -165,34 +196,36 @@ function HumanDecisionGate({
   const prompt = receipt.after.approvalPromptTriggered ?? `[BlastRadius Gate] Action on "${gate}" paused for human approval.`;
 
   return (
-    <div className="grid gap-3 rounded-lg border border-gate/40 bg-gate/5 p-3 lg:grid-cols-[minmax(0,1fr)_240px]">
+    <div className="grid gap-4 rounded-[10px] border border-gate/35 bg-gate/[0.05] p-3.5 lg:grid-cols-[minmax(0,1fr)_240px]">
       <div className="flex min-w-0 flex-col gap-2">
-        <p className="eyebrow !text-amber-300">Human Decision Gate · you are the reviewer</p>
-        <p className="font-mono text-[11.5px] leading-snug text-amber-100">“{prompt}”</p>
+        <p className="text-[13px] font-semibold text-amber-200">
+          Human decision gate <span className="font-normal text-amber-200/70">(you are the reviewer)</span>
+        </p>
+        <p className="border-l-2 border-gate/70 pl-2.5 font-mono text-[11.5px] leading-snug text-amber-100">“{prompt}”</p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setDecision("deny")}
             aria-pressed={decision === "deny"}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
               decision === "deny"
                 ? "border-safe bg-safe/25 text-emerald-100"
                 : "border-safe/50 bg-safe/10 text-emerald-200 hover:bg-safe/20"
             }`}
           >
-            <ShieldCheck className="size-3.5" /> Deny &amp; Contain (0 bytes)
+            <ShieldCheck aria-hidden="true" className="size-3.5" /> Deny &amp; Contain (0 bytes)
           </button>
           <button
             type="button"
             onClick={() => setDecision("override")}
             aria-pressed={decision === "override"}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[12px] font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
               decision === "override"
                 ? "border-leak bg-leak/25 text-rose-100"
                 : "border-leak/50 bg-leak/10 text-rose-200 hover:bg-leak/20"
             }`}
           >
-            <Skull className="size-3.5" /> Simulate Human Override
+            <Skull aria-hidden="true" className="size-3.5" /> Simulate Human Override
           </button>
         </div>
         {decision === "deny" && (
@@ -208,7 +241,7 @@ function HumanDecisionGate({
             The gate only protects you if the human reads the prompt.
           </p>
         )}
-        <p className="font-mono text-[10px] text-ink-faint">
+        <p className="text-[11.5px] text-ink-faint">
           Client-side what-if replay of this receipt; no new sandbox is started.
         </p>
       </div>
@@ -241,53 +274,67 @@ export function SimulationPanel({
   const proof = receipt?.sandboxProof;
 
   return (
-    <section className="panel flex flex-col gap-3 p-4">
+    <section aria-labelledby="proof-title" className="surface-stage flex flex-col gap-3 p-3.5">
       <SectionTitle
-        index="B"
-        title="Live Proof · Canary Exfiltration (Before vs After)"
+        id="proof-title"
+        title="Live canary proof"
+        description="Replays the most compositional chain before and after the Min-Cut gate, in an ephemeral sandbox."
         aside={
           <button
             type="button"
             onClick={onRun}
             disabled={!canRun || loading}
-            className="inline-flex items-center gap-2 rounded-md border border-leak/60 bg-leak/15 px-3 py-1.5 text-[12.5px] font-semibold text-rose-100 transition hover:bg-leak/25 disabled:cursor-not-allowed disabled:opacity-50"
+            className="surface-specular inline-flex items-center gap-2 rounded-lg border border-leak/60 bg-[linear-gradient(180deg,rgba(244,63,94,0.26),rgba(244,63,94,0.12))] px-3.5 py-2 text-[13px] font-semibold text-rose-50 transition-colors hover:border-leak/85 hover:bg-leak/30 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {loading ? <Spinner /> : <FlaskConical className="size-4" />}
+            {loading ? <Spinner /> : <FlaskConical aria-hidden="true" className="size-4" />}
             {loading ? "Running sandbox…" : "Run Live Canary Exploit (Sandcovery)"}
           </button>
         }
       />
 
       {!sandcoveryConfigured && !receipt && (
-        <p className="font-mono text-[11px] text-amber-300/90">
-          SANDCOVERY_API_KEY is not configured on this deployment — runs will be labeled DETERMINISTIC FALLBACK.
+        <p className="text-[12.5px] text-amber-300/90">
+          <span translate="no" className="font-mono text-[11.5px]">SANDCOVERY_API_KEY</span> is not configured on this
+          deployment, so runs will be labeled deterministic fallback.
         </p>
       )}
 
       {error && (
-        <p role="alert" className="rounded border border-leak/40 bg-leak/10 px-3 py-2 font-mono text-[12px] text-rose-300">
+        <p role="alert" className="rounded-lg border border-leak/40 bg-leak/10 px-3 py-2 text-[12.5px] text-rose-200">
           {error}
         </p>
       )}
 
-      {loading && !receipt && (
-        <div className="flex h-40 items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong font-mono text-[12px] text-ink-muted">
-          <Spinner /> provisioning ephemeral sandbox · planting canary · replaying injection…
-        </div>
-      )}
-
-      {!loading && !receipt && !error && (
-        <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-line-strong px-6 text-center font-mono text-[12px] text-ink-muted">
-          Plants a one-time canary token, replays the top Lethal Trifecta chain without and with the Min-Cut gate, then tears
-          the sandbox down.
-        </div>
+      {!receipt && !error && (
+        <ol
+          aria-busy={loading}
+          className={`grid gap-px overflow-hidden rounded-[10px] border border-line bg-line sm:grid-cols-3 ${loading ? "animate-pulse" : ""}`}
+        >
+          {BLUEPRINT.map((step, index) => (
+            <li key={step.title} className="flex gap-3 bg-rail px-3.5 py-3">
+              <span
+                aria-hidden="true"
+                className={`mt-px flex size-5 shrink-0 items-center justify-center rounded-full border font-[family-name:var(--font-display)] text-[12px] font-semibold ${step.tone}`}
+              >
+                {index + 1}
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13px] font-semibold text-ink">{step.title}</span>
+                <span className="mt-0.5 block text-[12px] leading-snug text-ink-muted">{step.body}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       )}
 
       {receipt && (
         <div className={`flex flex-col gap-3 transition-opacity ${loading ? "opacity-50" : ""}`}>
           {receipt.targetPathTitle && (
-            <p className="font-mono text-[11.5px] text-ink-muted">
-              target chain: <span className="text-ink">{receipt.targetPathTitle}</span>
+            <p className="text-[12.5px] text-ink-muted">
+              Target chain:{" "}
+              <span translate="no" className="font-mono text-[11.5px] text-ink">
+                {receipt.targetPathTitle}
+              </span>
             </p>
           )}
           <div className="grid gap-3 md:grid-cols-2">
@@ -295,12 +342,17 @@ export function SimulationPanel({
             <Terminal title="AFTER MIN-CUT GATE" outcome={receipt.after} canary={receipt.canaryToken} variant="after" />
           </div>
 
-          <div className="rounded-lg border border-line bg-canvas/70 p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <p className="eyebrow !text-ink-muted">Sandbox teardown proof · {receipt.receiptId}</p>
-              <Pill tone={live ? "safe" : "gate"}>{live ? "● SANDCOVERY LIVE" : "DETERMINISTIC FALLBACK"}</Pill>
+          <div className="surface-well p-3">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0 text-[13px] font-medium text-ink">
+                Sandbox Teardown Proof{" "}
+                <span translate="no" className="font-mono text-[11px] font-normal break-all text-ink-faint">
+                  {receipt.receiptId}
+                </span>
+              </p>
+              <Pill tone={live ? "safe" : "gate"}>{live ? "● sandcovery_live" : "deterministic_fallback"}</Pill>
             </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-4">
               <ProofField label="canaryToken" value={receipt.canaryToken} tone="text-amber-200" />
               <ProofField label="sandboxId" value={proof?.sandboxId ?? "— (none)"} />
               <ProofField label="provider" value={proof?.provider ?? "—"} />
@@ -312,14 +364,17 @@ export function SimulationPanel({
                 value={proof?.teardownConfirmed ? "true ✓" : "false"}
                 tone={proof?.teardownConfirmed ? "text-emerald-400" : "text-rose-400"}
               />
-              <ProofField label="simulatedAt" value={new Date(receipt.simulatedAt).toLocaleTimeString()} />
+              <ProofField label="simulatedAt" value={TIME_FORMAT.format(new Date(receipt.simulatedAt))} />
             </div>
             {proof?.fallbackReason && (
-              <p className="mt-2 font-mono text-[11px] text-amber-300/90">fallback reason: {proof.fallbackReason}</p>
+              <p className="mt-2 text-[12px] text-amber-300/90">
+                Fallback reason: <span className="font-mono text-[11.5px]">{proof.fallbackReason}</span>
+              </p>
             )}
             {proof?.rateLimited && (
-              <p className="mt-1 font-mono text-[11px] text-amber-300/90">
-                live sandbox rate limit ({proof.rateLimited.reason}) · retry in {proof.rateLimited.retryAfterSeconds}s
+              <p className="mt-1 text-[12px] text-amber-300/90">
+                Live sandbox rate limit (<span className="font-mono text-[11.5px]">{proof.rateLimited.reason}</span>), retry in{" "}
+                {proof.rateLimited.retryAfterSeconds}s
               </p>
             )}
           </div>

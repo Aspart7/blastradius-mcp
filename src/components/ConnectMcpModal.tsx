@@ -7,7 +7,7 @@ import { CopyButton } from "@/components/ui";
 type ClientId = "claude-code" | "claude-desktop" | "cursor";
 
 const CLIENTS: Array<{ id: ClientId; label: string; file: string }> = [
-  { id: "claude-code", label: "Claude Code", file: ".mcp.json (project) — or run the CLI command" },
+  { id: "claude-code", label: "Claude Code", file: ".mcp.json (project), or run the CLI command" },
   { id: "claude-desktop", label: "Claude Desktop", file: "claude_desktop_config.json (bridged via mcp-remote)" },
   { id: "cursor", label: "Cursor", file: "~/.cursor/mcp.json or .cursor/mcp.json" },
 ];
@@ -113,7 +113,7 @@ export function ConnectMcpModal({ open, onClose }: { open: boolean; onClose: () 
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[8vh] backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-4 pt-[8vh] backdrop-blur-md"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -124,27 +124,29 @@ export function ConnectMcpModal({ open, onClose }: { open: boolean; onClose: () 
         aria-modal="true"
         aria-labelledby="connect-mcp-title"
         tabIndex={-1}
-        className="panel w-full max-w-2xl p-5 outline-none"
+        className="w-full max-w-2xl rounded-2xl border border-white/10 bg-[#0c111b] p-5 shadow-[0_0_0_1px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.07),0_32px_80px_-12px_rgba(0,0,0,0.85)] outline-none"
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="eyebrow">Hosted remote MCP · Streamable HTTP · stateless</p>
-            <h2 id="connect-mcp-title" className="mt-1 text-lg font-semibold text-ink">
-              Connect BlastRadius to your agent
+            <p className="text-[12.5px] text-ink-muted">Hosted remote MCP server, Streamable HTTP, stateless</p>
+            <h2 id="connect-mcp-title" className="mt-1 text-[19px] font-semibold text-ink">
+              Connect <span translate="no">BlastRadius</span> to your agent
             </h2>
-            <p className="mt-1 font-mono text-[12px] text-emerald-300">{endpoint}</p>
+            <p translate="no" className="mt-1.5 font-mono text-[12px] break-all text-emerald-300">
+              {endpoint}
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded p-1 text-ink-muted transition hover:bg-line hover:text-ink"
+            className="rounded-md p-1 text-ink-muted transition-colors hover:bg-white/10 hover:text-ink"
           >
-            <X className="size-5" />
+            <X aria-hidden="true" className="size-5" />
           </button>
         </div>
 
-        <div role="tablist" aria-label="MCP client" className="mt-4 flex flex-wrap gap-1 rounded-md border border-line bg-canvas p-1">
+        <div role="tablist" aria-label="MCP client" className="mt-4 flex flex-wrap gap-1 rounded-[10px] border border-line bg-rail p-1">
           {CLIENTS.map((c) => (
             <button
               key={c.id}
@@ -152,8 +154,10 @@ export function ConnectMcpModal({ open, onClose }: { open: boolean; onClose: () 
               role="tab"
               aria-selected={client === c.id}
               onClick={() => setClient(c.id)}
-              className={`rounded px-3 py-1 text-[12.5px] font-medium transition ${
-                client === c.id ? "bg-panel-raised text-ink ring-1 ring-line-strong" : "text-ink-muted hover:text-ink"
+              className={`rounded-[7px] px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                client === c.id
+                  ? "bg-panel-raised text-ink shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12),inset_0_1px_0_rgba(255,255,255,0.07)]"
+                  : "text-ink-muted hover:bg-white/[0.03] hover:text-ink"
               }`}
             >
               {c.label}
@@ -161,17 +165,24 @@ export function ConnectMcpModal({ open, onClose }: { open: boolean; onClose: () 
           ))}
         </div>
 
-        <p className="mt-3 font-mono text-[11px] text-ink-faint">{meta?.file}</p>
+        <p translate="no" className="mt-3 font-mono text-[11.5px] text-ink-faint">
+          {meta?.file}
+        </p>
 
         {snippet.command && (
-          <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-line bg-[#04060a] px-3 py-2">
-            <code className="min-w-0 truncate font-mono text-[12px] text-ink">{snippet.command}</code>
+          <div className="mt-2 flex items-center justify-between gap-2 rounded-[10px] border border-line bg-[#05070c] px-3 py-2">
+            <code translate="no" className="min-w-0 truncate font-mono text-[12px] text-ink">
+              {snippet.command}
+            </code>
             <CopyButton text={snippet.command} />
           </div>
         )}
 
         <div className="relative mt-2">
-          <pre className="scroll-thin max-h-64 overflow-auto rounded-md border border-line bg-[#04060a] p-3 pr-24 font-mono text-[12px] leading-relaxed text-ink">
+          <pre
+            translate="no"
+            className="scroll-thin max-h-64 overflow-auto rounded-[10px] border border-line bg-[#05070c] p-3 pr-24 font-mono text-[12px] leading-relaxed text-ink"
+          >
             {snippet.json}
           </pre>
           <div className="absolute top-2 right-2">
@@ -180,29 +191,35 @@ export function ConnectMcpModal({ open, onClose }: { open: boolean; onClose: () 
         </div>
 
         <div className="mt-4">
-          <p className="eyebrow">Exposed tools</p>
-          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+          <p className="text-[13px] font-medium text-ink">Exposed tools</p>
+          <ul translate="no" className="mt-1.5 flex flex-wrap gap-1.5">
             {(tools.length > 0
               ? tools
               : ["analyze_mcp_stack", "compute_min_cut_policy", "simulate_blast_radius", "find_safer_mcp_alternatives"]
             ).map((tool) => (
-              <li key={tool} className="rounded border border-line-strong bg-canvas px-2 py-0.5 font-mono text-[11.5px] text-ink">
+              <li key={tool} className="rounded-[5px] border border-line-strong bg-well px-2 py-0.5 font-mono text-[11.5px] text-ink">
                 {tool}
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="mt-4 rounded-md border border-line bg-canvas/70 p-3">
+        <div className="surface-well mt-4 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="eyebrow">Live endpoint check</p>
+            <p className="text-[13px] font-medium text-ink">Live endpoint check</p>
             <button
               type="button"
               onClick={() => void handleLiveTest()}
               disabled={liveTest.state === "running"}
-              className="inline-flex items-center gap-1.5 rounded-md border border-safe/50 bg-safe/10 px-2.5 py-1 font-mono text-[11.5px] font-semibold text-emerald-200 transition hover:bg-safe/20 disabled:opacity-50"
+              className="surface-specular inline-flex items-center gap-1.5 rounded-lg border border-safe/50 bg-safe/10 px-2.5 py-1.5 text-[12.5px] font-semibold text-emerald-100 transition-colors hover:bg-safe/20 disabled:opacity-50"
             >
-              {liveTest.state === "running" ? "Calling…" : "Test Live /api/mcp (tools/list)"}
+              {liveTest.state === "running" ? (
+                "Calling…"
+              ) : (
+                <>
+                  Test Live <span translate="no" className="font-mono text-[11.5px]">/api/mcp</span> (tools/list)
+                </>
+              )}
             </button>
           </div>
           {liveTest.state === "ok" && (
@@ -210,9 +227,9 @@ export function ConnectMcpModal({ open, onClose }: { open: boolean; onClose: () 
               <p className="text-emerald-300">
                 ✓ JSON-RPC tools/list · HTTP {liveTest.httpStatus} · {liveTest.latencyMs} ms · {liveTest.tools.length} tools
               </p>
-              <ul className="mt-1.5 flex flex-wrap gap-1.5">
+              <ul translate="no" className="mt-1.5 flex flex-wrap gap-1.5">
                 {liveTest.tools.map((tool) => (
-                  <li key={tool} className="rounded border border-safe/40 bg-safe/10 px-2 py-0.5 text-emerald-200">
+                  <li key={tool} className="rounded-[5px] border border-safe/40 bg-safe/10 px-2 py-0.5 text-emerald-200">
                     {tool}
                   </li>
                 ))}
@@ -220,12 +237,12 @@ export function ConnectMcpModal({ open, onClose }: { open: boolean; onClose: () 
             </div>
           )}
           {liveTest.state === "error" && (
-            <p role="alert" className="mt-2 font-mono text-[11.5px] text-rose-300">
+            <p role="alert" className="mt-2 text-[12.5px] text-rose-300">
               ✗ {liveTest.message}
             </p>
           )}
           {liveTest.state === "idle" && (
-            <p className="mt-1.5 font-mono text-[10.5px] text-ink-faint">
+            <p className="mt-1.5 text-[12px] text-ink-faint">
               Sends a real stateless JSON-RPC request from your browser to this deployment.
             </p>
           )}
