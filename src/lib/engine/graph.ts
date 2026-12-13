@@ -6,6 +6,8 @@ import type {
   ClassifiedServer,
   MinCutCheckpoint,
   MinCutResult,
+  OptimalityCertificate,
+  OptimalityWitness,
   RawStackInput,
   RiskGrade,
   WellknownCandidateMatch,
@@ -412,6 +414,114 @@ export function computeMinCutCheckpoints(
     coveragePct,
     naivePromptCount,
     frictionReductionPct,
+    certificate: computeOptimalityCertificate(paths, checkpoints.length, algorithm),
+  };
+}
+
+const PACKING_NODE_BUDGET = 200_000;
+
+/**
+ * Largest set of lethal chains that pairwise share no server (a packing), searched exactly with a node
+ * budget. Weak duality gives ν ≤ τ for any packing ν and gate set τ, so the search stops as soon as it
+ * reaches the Min-Cut size.
+ */
+export function findDisjointChainPacking(
+  paths: AttackPath[],
+  target: number
+): OptimalityWitness[] {
+  // One representative chain per distinct server set; smaller sets pack more easily, so try them first.
+  const bySet = new Map<string, OptimalityWitness>();
+  for (const path of paths) {
+    const serverIds = [...new Set(path.involvedServerIds)].sort();
+    const key = serverIds.join("|");
+    if (!bySet.has(key)) bySet.set(key, { pathId: path.id, serverIds });
+  }
+  const edges = [...bySet.values()].sort(
+    (a, b) => a.serverIds.length - b.serverIds.length || a.pathId.localeCompare(b.pathId)
+  );
+
+  let best: OptimalityWitness[] = [];
+  let nodes = 0;
+  const used = new Set<string>();
+  const chosen: OptimalityWitness[] = [];
+
+  const search = (start: number) => {
+    if (chosen.length > best.length) best = [...chosen];
+    if (best.length >= target || nodes > PACKING_NODE_BUDGET) return;
+    if (chosen.length + (edges.length - start) <= best.length) return;
+    for (let i = start; i < edges.length; i++) {
+      nodes += 1;
+      const edge = edges[i];
+      if (!edge || edge.serverIds.some((id) => used.has(id))) continue;
+      edge.serverIds.forEach((id) => used.add(id));
+      chosen.push(edge);
+      search(i + 1);
+      chosen.pop();
+      edge.serverIds.forEach((id) => used.delete(id));
+      if (best.length >= target || nodes > PACKING_NODE_BUDGET) return;
+    }
+  };
+  search(0);
+
+  // Readability only: swap each witness for the widest chain that keeps the packing disjoint, so the
+  // certificate shows a full cross-server chain (fetch → filesystem → slack) over a shorter one.
+  const widestFirst = [...edges].sort(
+    (a, b) => b.serverIds.length - a.serverIds.length || a.pathId.localeCompare(b.pathId)
+  );
+  // Widest witness first (a single-server trifecta stays as it is), one at a time, so each swap is
+  // checked against the witnesses already swapped.
+  const packing = [...best].sort((a, b) => b.serverIds.length - a.serverIds.length);
+  packing.forEach((witness, index) => {
+    if (witness.serverIds.length === 1) return;
+    const others = new Set(packing.filter((_, j) => j !== index).flatMap((w) => w.serverIds));
+    const wider = widestFirst.find(
+      (e) => e.serverIds.length > witness.serverIds.length && !e.serverIds.some((id) => others.has(id))
+    );
+    if (wider) packing[index] = wider;
+  });
+  return packing;
+}
+
+export function computeOptimalityCertificate(
+  paths: AttackPath[],
+  gates: number,
+  algorithm: MinCutResult["algorithm"]
+): OptimalityCertificate | undefined {
+  if (paths.length === 0 || gates === 0) return undefined;
+  const witnessPaths = findDisjointChainPacking(paths, gates);
+  const lowerBound = witnessPaths.length;
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+  if (lowerBound === gates) {
+    return {
+      method: "disjoint_packing",
+      proven: true,
+      gates,
+      lowerBound,
+      witnessPaths,
+      explanation:
+        gates === 1
+          ? "Every gate set needs at least one gate, and one gate cuts every chain: 1 is the minimum."
+          : `${plural(lowerBound, "lethal chain")} share no server, so each needs its own gate: fewer than ${gates} gates always leaves one chain open, and the Min-Cut uses exactly ${gates}.`,
+    };
+  }
+  if (algorithm === "exact_hitting_set") {
+    return {
+      method: "exhaustive_search",
+      proven: true,
+      gates,
+      lowerBound,
+      witnessPaths,
+      explanation: `The exact hitting-set search tried every smaller gate set and none cuts all chains, so ${gates} is the minimum. The largest server-disjoint set of chains here has ${lowerBound}, so this stack has no shorter certificate.`,
+    };
+  }
+  return {
+    method: "not_proven",
+    proven: false,
+    gates,
+    lowerBound,
+    witnessPaths,
+    explanation: `Too many servers for the exact search; the greedy cut uses ${gates} gates and at least ${lowerBound} are required.`,
   };
 }
 

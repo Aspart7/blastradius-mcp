@@ -130,6 +130,31 @@ export interface MinCutCheckpoint {
   rationale: string;
 }
 
+/** One lethal chain used as a witness: its servers are disjoint from every other witness. */
+export interface OptimalityWitness {
+  pathId: string;
+  serverIds: string[];
+}
+
+/**
+ * Why the Min-Cut cannot be smaller.
+ * - `disjoint_packing`: ν = τ. `witnessPaths` are lethal chains that pairwise share no server, so any valid
+ *   gate set needs at least one gate per witness; with as many witnesses as gates, the cut is optimal.
+ *   Anyone can check this in seconds.
+ * - `exhaustive_search`: ν < τ for this stack; minimality comes from the exact hitting-set search instead.
+ * - `not_proven`: the greedy fallback ran (too many candidates) and no packing matched it.
+ */
+export interface OptimalityCertificate {
+  method: "disjoint_packing" | "exhaustive_search" | "not_proven";
+  proven: boolean;
+  /** τ: gates in the Min-Cut. */
+  gates: number;
+  /** ν found: size of the largest server-disjoint packing of lethal chains (a lower bound on τ). */
+  lowerBound: number;
+  witnessPaths: OptimalityWitness[];
+  explanation: string;
+}
+
 export interface MinCutResult {
   algorithm: "exact_hitting_set" | "greedy_fallback" | "none_needed";
   checkpoints: MinCutCheckpoint[];
@@ -138,6 +163,8 @@ export interface MinCutResult {
   coveragePct: number;
   naivePromptCount: number;
   frictionReductionPct: number;
+  /** Absent when there is nothing to cut. */
+  certificate?: OptimalityCertificate;
 }
 
 export interface BlastRadiusAnalysis {
